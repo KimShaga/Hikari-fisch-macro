@@ -1,4 +1,4 @@
-; ============================================================================
+﻿; ============================================================================
 ;  OpenMacro XTernal
 ;  SPDX-License-Identifier: AGPL-3.0-only
 ;  SPDX-FileCopyrightText: (c) 2026 OpenMacro XTernal (@anorexc)
@@ -1846,7 +1846,7 @@ ScanActiveHuntKeys(writeDump := false, includeHud := true, includeDeep := false)
             samples.Push(name)
     }
 
-    ; Fast HUD — banner text only for alerts. Full HUD walk only on dump.
+    ; Banner fallback; full HUD walk only on dump.
     textKeys := []
     if (includeHud || writeDump) {
         if (writeDump) {
@@ -1894,7 +1894,7 @@ ScanActiveHuntKeys(writeDump := false, includeHud := true, includeDeep := false)
     RefreshHuntLocations(active)
 
     if (MAIN.Has("hunt_detect_enabled") && MAIN["hunt_detect_enabled"] && (includeHud || writeDump))
-        ProcessHuntDetections(textKeys, active)
+        ProcessHuntDetections(active, active)
 
     if (writeDump)
         WriteHuntZoneDump(fishingNames, activeNames, bossNames, abundanceNames, active)
@@ -1931,62 +1931,11 @@ GetActiveHuntKeys(forceRefresh := false, writeDump := false, includeHud := true)
     if (writeDump)
         g_ActiveHuntKeys := ScanActiveHuntKeys(true, true, true)
     else if (includeHud)
-        g_ActiveHuntKeys := ScanHuntBannersLight()
+        g_ActiveHuntKeys := ScanActiveHuntKeys(false, true, false)
     else
         g_ActiveHuntKeys := ScanActiveHuntKeys(false, false, false)
     g_ActiveHuntKeysAt := A_TickCount
     return g_ActiveHuntKeys
-}
-
-; Background watcher path: topannouncements + sticky only (no zone BFS / full HUD walk).
-ScanHuntBannersLight() {
-    global g_LastTextHuntKeys, g_LastHudHuntKeys, g_LastHudHuntKeysAt, MAIN
-    global g_StickyHuntKeys, g_HuntScanDiag, g_ActiveHuntKeys
-
-    active := []
-    seen := Map()
-    g_LastTextHuntKeys := []
-
-    if (!IsMemoryReady() || !IsInFischGame()) {
-        g_HuntScanDiag := "Roblox/Fisch 미연결"
-        return active
-    }
-
-    caughtMap := Map()
-    if (g_StickyHuntKeys.Count || (g_ActiveHuntKeys is Array && g_ActiveHuntKeys.Length)) {
-        for key in FindCaughtHuntKeys() {
-            caughtMap[key] := true
-            ForgetHuntPresence(key)
-        }
-    }
-
-    textKeys := []
-    for key in FindHuntsInAnnouncements() {
-        if caughtMap.Has(key)
-            continue
-        textKeys.Push(key)
-        PushHuntIfNew(key, seen, active)
-    }
-
-    g_LastTextHuntKeys := textKeys.Clone()
-    g_LastHudHuntKeys := textKeys.Clone()
-    g_LastHudHuntKeysAt := A_TickCount
-    RememberStickyHunts(textKeys)
-    ApplyStickyHunts(seen, active)
-    if (caughtMap.Count)
-        active := RemoveKeysFromList(active, caughtMap)
-
-    RefreshHuntLocations(active)
-
-    if (MAIN.Has("hunt_detect_enabled") && MAIN["hunt_detect_enabled"])
-        ProcessHuntDetections(textKeys, active)
-
-    g_HuntScanDiag := Format("배너 감시 · 매칭 {}", active.Length)
-    if (g_StickyHuntKeys.Count)
-        g_HuntScanDiag .= " · sticky " g_StickyHuntKeys.Count
-    if (textKeys.Length)
-        g_HuntScanDiag .= " · banner " textKeys.Length
-    return active
 }
 
 FormatActiveHuntsDisplay(activeKeys := unset) {
@@ -2012,9 +1961,9 @@ FormatActiveHuntsDisplay(activeKeys := unset) {
             g_HuntDetectedAt.Delete(key)
     }
 
-    lines := ""
+    lines := "감지된 활성 헌트: " activeKeys.Length "개 (전체)`n`n"
     if (!activeKeys.Length) {
-        lines := "감지된 헌트 없음`n"
+        lines .= "감지된 헌트 없음`n"
     } else {
         ; 감지 시각 오름차순 — 오래된 것 위, 최신일수록 아래 줄
         ordered := []
@@ -2115,9 +2064,9 @@ ProcessHuntDetections(textKeys := unset, activeKeys := unset) {
     if !MAIN["hunt_detect_enabled"]
         return
 
-    ; 전송/소리: 배너 텍스트로 읽힌 헌트만
+    ; Notify for object detections and banner fallback.
     if (!IsSet(textKeys))
-        textKeys := IsSet(g_LastTextHuntKeys) ? g_LastTextHuntKeys : []
+        textKeys := IsSet(g_ActiveHuntKeys) ? g_ActiveHuntKeys : []
     if !(textKeys is Array)
         textKeys := []
 
@@ -2157,7 +2106,7 @@ ProcessHuntDetections(textKeys := unset, activeKeys := unset) {
     }
 }
 
-; 사용/체크 직후 또는 감시 타이머에서 — 배너 텍스트가 있을 때만 울림
+; Scan objects and banners when enabled or on watcher ticks.
 PulseHuntDetectAlerts(forceKeys := unset) {
     global MAIN, g_AlertedHuntKeys, g_HuntDetectBusy
 
@@ -2176,7 +2125,7 @@ PulseHuntDetectAlerts(forceKeys := unset) {
 
     g_HuntDetectBusy := true
     try {
-        ; HUD 배너 텍스트까지 읽어야 전송됨
+        ; Scan objects first, with banner fallback.
         active := GetActiveHuntKeys(true, false, true)
         UpdateHuntStatusUi(active)
     } catch {
@@ -2187,14 +2136,17 @@ PulseHuntDetectAlerts(forceKeys := unset) {
 }
 
 HuntDetectWatcher() {
-    global MAIN, g_HuntDetectBusy, g_GuiSizing
+    global MAIN, g_HuntDetectBusy, g_GuiSizing, HuntStatusText
 
     if (IsSet(g_GuiSizing) && g_GuiSizing)
         return
     if (g_HuntDetectBusy)
         return
-    ; 감시 OFF면 아예 스캔하지 않음 (랙 방지)
-    if !(MAIN.Has("hunt_detect_enabled") && MAIN["hunt_detect_enabled"])
+    ; Keep the visible list fresh independently of notifications.
+    panelVisible := false
+    if (IsSet(HuntStatusText) && HuntStatusText)
+        try panelVisible := DllCall("IsWindowVisible", "Ptr", HuntStatusText.Hwnd, "Int")
+    if (!panelVisible && !(MAIN.Has("hunt_detect_enabled") && MAIN["hunt_detect_enabled"]))
         return
     if (!IsMemoryReady() || !IsInFischGame())
         return
@@ -2219,7 +2171,7 @@ UpdateHuntStatusUi(activeKeys := unset) {
         g_HostHuntsText := text
         if (!IsSet(HuntStatusText) || !HuntStatusText)
             return
-        if (text = g_LastHuntStatusUiText)
+        if (text = g_LastHuntStatusUiText && HuntStatusText.Value = text)
             return
         g_LastHuntStatusUiText := text
         HuntStatusText.Value := text
@@ -2233,1376 +2185,144 @@ RefreshHuntDetectNow(*) {
     UpdateHuntStatusUi(active)
 }
 
-DumpHuntGuiDebug(*) {
-    global g_HuntScanDiag
-
-    ClearHuntCaches()
-    GetActiveHuntKeys(true, true, true)
-
-    dumpPath := ""
-    try {
-        dumpPath := DumpFullHuntDebugTree()
-    } catch as err {
-        g_HuntScanDiag .= "`nGUI 덤프 실패: " err.Message
-        try TrayTip("헌트 GUI 덤프 실패: " err.Message, "개발자 옵션", "Mute")
-        return
+; Unbounded object traversal with incremental output (no accumulated text array).
+class HuntDumpWriter {
+    __New(path) {
+        this.file := FileOpen(path, "w", "UTF-8")
+        if !this.file
+            throw Error("Cannot open dump file: " path)
     }
-
-    if (dumpPath != "") {
-        try A_Clipboard := dumpPath
-        g_HuntScanDiag .= "`nGUI 전체 덤프: " dumpPath "`n(경로 클립보드 복사됨 — 메모장에서 복사해 주세요)"
-        try Run('notepad.exe "' dumpPath '"')
-        try TrayTip("덤프 저장: " dumpPath, "개발자 옵션", "Mute")
+    Push(text) {
+        this.file.Write(text "`n")
     }
-    UpdateHuntStatusUi()
+    Close() {
+        this.file.Close()
+    }
 }
 
-; PlayerGui + CoreGui + zones 이름 트리를 파일로 남김 (감지 디버그용)
-DumpFullHuntDebugTree() {
-    global g_LastHudHuntSnippets, g_LastZoneHuntHints
-
-    path := APPDATA_DIR "\hunt-gui-dump.txt"
-    lines := []
-    lines.Push("=== Hunt GUI dump " A_Now " ===")
-    lines.Push("")
-    lines.Push("")
-
-    if (!IsMemoryReady() || !IsInFischGame()) {
-        lines.Push("Roblox/Fisch 미연결")
-        _WriteHuntDumpFile(path, lines)
-        return path
-    }
-
-    lines.Push("--- matched hud snippets ---")
-    if (IsSet(g_LastHudHuntSnippets) && g_LastHudHuntSnippets.Length) {
-        for s in g_LastHudHuntSnippets
-            lines.Push("  " s)
-    } else {
-        lines.Push("  (none)")
-    }
-    lines.Push("")
-
-    lines.Push("--- zone hunt hints ---")
-    if (IsSet(g_LastZoneHuntHints) && g_LastZoneHuntHints.Length) {
-        for s in g_LastZoneHuntHints
-            lines.Push("  " s)
-    } else {
-        lines.Push("  (none)")
-    }
-    lines.Push("")
-
-    ; 핵심: 서버 헌트 배너는 topannouncements (Scylla dump 확인)
-    lines.Push("========== hud/safezone/topannouncements (FULL) ==========")
-    try {
-        top := FindHudTopAnnouncementsRoot()
-        if (top)
-            DumpGuiInstanceTree(top, "topannouncements", lines, 0, 10, 1500)
-        else
-            lines.Push("(topannouncements 루트 없음)")
-    } catch as err {
-        lines.Push("topannouncements dump error: " err.Message)
-    }
-    lines.Push("")
-
-    lines.Push("========== hud/safezone/announcements (FULL) ==========")
-    try {
-        ; Force the lower announcements folder specifically
-        playerGui := FindPlayerGui()
-        hud := playerGui ? FindChildByNameCI(playerGui, "hud") : 0
-        safezone := hud ? FindChildByNameCI(hud, "safezone") : 0
-        ann := safezone ? FindChildByNameCI(safezone, "announcements") : 0
-        if (ann)
-            DumpGuiInstanceTree(ann, "announcements", lines, 0, 8, 800)
-        else
-            lines.Push("(announcements 루트 없음)")
-    } catch as err {
-        lines.Push("announcements dump error: " err.Message)
-    }
-    lines.Push("")
-
-    ; fishing only (active hunt pools)
-    lines.Push("========== Workspace/zones/fishing (names) ==========")
-    try {
-        fishing := GetFishingZonesFolder(true)
-        if (fishing)
-            DumpInstanceNameTree(fishing, "fishing", lines, 0, 4, 800)
-        else
-            lines.Push("(fishing 없음)")
-    } catch as err {
-        lines.Push("fishing dump error: " err.Message)
-    }
-    lines.Push("")
-
-    lines.Push("========== Workspace/active (names) ==========")
-    try {
-        activeFolder := GetActiveFolder(true)
-        if (activeFolder)
-            DumpInstanceNameTree(activeFolder, "active", lines, 0, 4, 1200)
-        else
-            lines.Push("(active 없음)")
-    } catch as err {
-        lines.Push("active dump error: " err.Message)
-    }
-    lines.Push("")
-
-    ; PlayerGui: hud first, then shallow rest
-    lines.Push("========== PlayerGui/hud (class/name/text) ==========")
-    try {
-        global g_CachedPlayerGui
-        g_CachedPlayerGui := 0
-        playerGui := FindPlayerGui()
-        hud := playerGui ? FindChildByNameCI(playerGui, "hud") : 0
-        if (hud)
-            DumpGuiInstanceTree(hud, "hud", lines, 0, 10, 3000)
-        else
-            lines.Push("(hud 없음)")
-    } catch as err {
-        lines.Push("hud dump error: " err.Message)
-    }
-    lines.Push("")
-
-    lines.Push("========== PlayerGui top-level ScreenGuis ==========")
-    try {
-        playerGui := FindPlayerGui()
-        if (playerGui) {
-            for childPtr in ReadChildren(playerGui) {
-                try {
-                    lines.Push("  [" ReadClassName(childPtr) "] " ReadInstanceName(childPtr))
-                } catch {
-                }
-            }
-        }
-    } catch as err {
-        lines.Push("PlayerGui list error: " err.Message)
-    }
-
-    _WriteHuntDumpFile(path, lines)
-    return path
-}
-
-_WriteHuntDumpFile(path, lines) {
-    out := ""
-    for line in lines
-        out .= line "`n"
-    f := FileOpen(path, "w")
-    f.Write(out)
-    f.Close()
-}
-
-; NPC / 대화 / 프롬프트 GUI 덤프 (개발자 옵션)
-DumpNpcDialogueDebug(*) {
-    global g_HuntScanDiag
-
-    path := APPDATA_DIR "\npc-dialogue-dump.txt"
-    lines := []
-    lines.Push("=== NPC Dialogue dump " A_Now " ===")
-    lines.Push("")
-    lines.Push("실제 NPC 대화는 보통 CutsceneDialog + BillboardGui(options) 쪽입니다.")
-    lines.Push("hud/ftuedialogue 의 Hato/Lorem 은 FTUE 템플릿(플레이스홀더)일 수 있습니다.")
-    lines.Push("대화창·선택지가 보이는 상태에서 덤프하세요.")
-    lines.Push("")
-
-    if (!IsMemoryReady() || !IsInFischGame()) {
-        lines.Push("Roblox/Fisch 미연결")
-        _WriteHuntDumpFile(path, lines)
-        try A_Clipboard := path
-        try Run('notepad.exe "' path '"')
-        try TrayTip("NPC 대화 덤프 실패: 미연결", "개발자 옵션", "Mute")
+DumpAllHuntObjects(*) {
+    global APPDATA_DIR, g_HuntDetectBusy, g_HuntScanDiag, g_ActiveHuntKeys
+    if g_HuntDetectBusy
         return
-    }
-
-    playerGui := FindPlayerGui()
-    if (!playerGui) {
-        lines.Push("PlayerGui 없음")
-        _WriteHuntDumpFile(path, lines)
-        try Run('notepad.exe "' path '"')
-        return
-    }
-
-    lines.Push("========== PlayerGui top-level (class/name) ==========")
+    g_HuntDetectBusy := true
+    path := APPDATA_DIR "\hunt-all-" A_Now "-" A_TickCount ".txt"
+    writer := 0
     try {
-        for childPtr in ReadChildren(playerGui) {
-            try {
-                cls := ReadClassName(childPtr)
-                nm := ReadInstanceName(childPtr)
-                vis := ""
-                try {
-                    if (cls = "ScreenGui" || cls = "BillboardGui")
-                        vis := ReadGuiObjectVisible(childPtr) ? " vis" : " hid"
-                } catch {
-                }
-                lines.Push("  [" cls "] " nm vis)
-            } catch {
-            }
-        }
-    } catch as err {
-        lines.Push("list error: " err.Message)
-    }
-    lines.Push("")
-
-    ; 1순위: 컷씬/대화 본문
-    lines.Push("========== CutsceneDialog (FULL) ==========")
-    try {
-        root := FindChildByNameCI(playerGui, "CutsceneDialog")
-        if (root)
-            DumpGuiInstanceTree(root, "CutsceneDialog", lines, 0, 12, 2500)
-        else
-            lines.Push("(없음)")
-    } catch as err {
-        lines.Push("error: " err.Message)
-    }
-    lines.Push("")
-
-    ; BillboardGui options = 월드 NPC 선택지일 가능성 큼
-    lines.Push("========== BillboardGui options / dialog* ==========")
-    try {
-        foundBb := 0
-        for childPtr in ReadChildren(playerGui) {
-            try {
-                cls := ReadClassName(childPtr)
-                nm := ReadInstanceName(childPtr)
-                n := StrLower(nm)
-                if (cls != "BillboardGui")
-                    continue
-                if !(n = "options" || InStr(n, "dialog") || InStr(n, "prompt") || InStr(n, "npc"))
-                    continue
-                foundBb += 1
-                DumpGuiInstanceTree(childPtr, nm, lines, 0, 10, 1200)
-                lines.Push("")
-            } catch {
-            }
-        }
-        if (!foundBb)
-            lines.Push("(해당 BillboardGui 없음)")
-    } catch as err {
-        lines.Push("error: " err.Message)
-    }
-    lines.Push("")
-
-    lines.Push("========== options AbsoluteRect / click probe ==========")
-    try {
-        for line in FormatMousePosMarksForDump()
-            lines.Push(line)
-        lines.Push("")
-
-        optRoot := FindNpcDialogueOptionsRoot()
-        if (!optRoot) {
-            lines.Push("(options BillboardGui 없음)")
-        } else {
-            bbRect := ReadAbsoluteRect(optRoot)
-            lines.Push(Format("BillboardGui AbsoluteRect: x={1:.1f} y={2:.1f} w={3:.1f} h={4:.1f}", bbRect.x, bbRect.y, bbRect.w, bbRect.h))
-            adornee := FindBillboardAdorneeInstance(optRoot)
-            if (adornee) {
-                aCls := ""
-                aNm := ""
-                try aCls := ReadClassName(adornee)
-                try aNm := ReadInstanceName(adornee)
-                lines.Push("Adornee instance: [" aCls "] " aNm " @ " Format("0x{:X}", adornee))
-            } else {
-                lines.Push("Adornee instance: (없음)")
-            }
-            world := ReadBillboardAdorneeWorldPos(optRoot)
-            if (world is Map) {
-                lines.Push(Format("Adornee world: x={1:.1f} y={2:.1f} z={3:.1f}", world["x"], world["y"], world["z"]))
-                vp := WorldToViewportPoint(world["x"], world["y"], world["z"])
-                if (IsObject(vp))
-                    lines.Push(Format("Adornee viewport: x={1:.1f} y={2:.1f}", vp.x, vp.y))
-                else
-                    lines.Push("Adornee viewport: (투영 실패)")
-            } else {
-                lines.Push("Adornee world: (읽기 실패)")
-            }
-            opt := FindNpcDialogueOption("calibrate")
-            if !(opt is Map)
-                opt := FindNpcDialogueOption("appraise")
-            if (opt is Map) {
-                lines.Push("matched: " (opt.Has("label") ? opt["label"] : "?")
-                    " kind=" (opt.Has("kind") ? opt["kind"] : "?"))
-                clickAddr := opt.Has("clickAddr") ? opt["clickAddr"] : 0
-                if (clickAddr) {
-                    tr := ReadAbsoluteRect(clickAddr)
-                    lines.Push(Format("click target AbsoluteRect: x={1:.1f} y={2:.1f} w={3:.1f} h={4:.1f}", tr.x, tr.y, tr.w, tr.h))
-                }
-                if (opt.Has("screenX") && opt.Has("screenY"))
-                    lines.Push("ResolveNpcChoice screen click: " opt["screenX"] ", " opt["screenY"])
-                else
-                    lines.Push("ResolveNpcChoice screen click: (실패)")
-                mainRect := FindCutsceneDialogMainRect()
-                if (IsObject(mainRect))
-                    lines.Push(Format("CutsceneDialog Main: x={1:.1f} y={2:.1f} w={3:.1f} h={4:.1f}", mainRect.x, mainRect.y, mainRect.w, mainRect.h))
-                else
-                    lines.Push("CutsceneDialog Main: (없음/비활성)")
-            } else {
-                lines.Push("matched dialogue option: (없음)")
-            }
-        }
-    } catch as err {
-        lines.Push("error: " err.Message)
-    }
-    lines.Push("")
-
-    for rootName in ["Subtitles", "PromptConfirmation", "ProximityPrompts", "Cutscene"] {
-        lines.Push("========== " rootName " ==========")
-        try {
-            root := FindChildByNameCI(playerGui, rootName)
-            if (root)
-                DumpGuiInstanceTree(root, rootName, lines, 0, 10, 1200)
-            else
-                lines.Push("(없음)")
-        } catch as err {
-            lines.Push("error: " err.Message)
-        }
-        lines.Push("")
-    }
-
-    lines.Push("========== hud/safezone/ftuedialogue (FTUE template?) ==========")
-    try {
-        hud := FindChildByNameCI(playerGui, "hud")
-        safezone := hud ? FindChildByNameCI(hud, "safezone") : 0
-        ftue := safezone ? FindChildByNameCI(safezone, "ftuedialogue") : 0
-        if (ftue)
-            DumpGuiInstanceTree(ftue, "ftuedialogue", lines, 0, 8, 600)
-        else
-            lines.Push("(없음)")
-    } catch as err {
-        lines.Push("error: " err.Message)
-    }
-    lines.Push("")
-
-    ; CutsceneDialog / options / PromptConfirmation 안에서만 텍스트 수집
-    lines.Push("========== Visible dialogue texts (focused) ==========")
-    try {
-        focusRoots := []
-        for rootName in ["CutsceneDialog", "PromptConfirmation", "Subtitles"] {
-            r := FindChildByNameCI(playerGui, rootName)
-            if (r)
-                focusRoots.Push(r)
-        }
-        for childPtr in ReadChildren(playerGui) {
-            try {
-                if (ReadClassName(childPtr) = "BillboardGui"
-                    && (StrLower(ReadInstanceName(childPtr)) = "options"
-                        || InStr(StrLower(ReadInstanceName(childPtr)), "dialog")))
-                    focusRoots.Push(childPtr)
-            } catch {
-            }
-        }
-        listed := 0
-        for root in focusRoots {
-            stack := [root]
-            walked := 0
-            while (stack.Length > 0 && walked < 20000 && listed < 80) {
-                addr := stack.Pop()
-                walked += 1
-                try {
-                    className := ReadClassName(addr)
-                    if (className = "TextLabel" || className = "TextButton" || className = "TextBox") {
-                        text := ""
-                        try text := Trim(ReadGuiText(addr))
-                        catch {
-                        }
-                        text := RegExReplace(text, "[\r\n\t]+", " ")
-                        if (text != "" && text != "..." && text != "en-us") {
-                            vis := "?"
-                            try vis := ReadGuiObjectVisible(addr) ? "vis" : "hid"
-                            catch {
-                            }
-                            lines.Push(
-                                "[" className "] " ReadInstanceName(addr)
-                                " " vis " = `"" text "`""
-                            )
-                            listed += 1
-                        }
-                    }
-                    for childAddr in ReadChildren(addr)
-                        stack.Push(childAddr)
-                } catch {
-                    continue
-                }
-            }
-        }
-        if (!listed)
-            lines.Push("(표시 중인 대화 텍스트 없음 — 대화창을 연 뒤 다시 덤프하세요)")
-    } catch as err {
-        lines.Push("scan error: " err.Message)
-    }
-    lines.Push("")
-
-    ; dialogprompt 가진 NPC만
-    lines.Push("========== Workspace/world/npcs with dialogprompt ==========")
-    try {
+        writer := HuntDumpWriter(path)
+        writer.Push("=== Hunt object snapshot " A_Now " ===")
+        writer.Push("Script: " A_ScriptFullPath)
+        writer.Push("Client-visible tree; no node/depth limits. Live traversal, not an atomic snapshot.")
+        writer.Push("Names, classes, GUI text and supported Value objects; not all properties or Attributes.")
+        if (!IsMemoryReady() || !IsInFischGame())
+            throw Error("Roblox/Fisch 미연결")
         workspace := GetWorkspaceRoot()
-        world := workspace ? FindChildByNameCI(workspace, "world") : 0
-        npcs := world ? FindChildByNameCI(world, "npcs") : 0
-        if (!npcs && workspace)
-            npcs := FindChildByNameCI(workspace, "npcs")
-        if (!npcs) {
-            lines.Push("(npcs 없음)")
-        } else {
-            count := 0
-            stack := [npcs]
-            walked := 0
-            while (stack.Length > 0 && walked < 8000 && count < 80) {
-                addr := stack.Pop()
-                walked += 1
-                try {
-                    cls := ReadClassName(addr)
-                    nm := ReadInstanceName(addr)
-                    if (cls = "ProximityPrompt" && InStr(StrLower(nm), "dialog")) {
-                        parent := ReadParent(addr)
-                        pName := parent ? ReadInstanceName(parent) : "?"
-                        gp := parent ? ReadParent(parent) : 0
-                        gpName := gp ? ReadInstanceName(gp) : ""
-                        lines.Push("  [" pName "]" (gpName != "" ? " under " gpName : "") " → ProximityPrompt " nm)
-                        count += 1
-                    }
-                    if (cls = "Folder" || cls = "Model" || cls = "Configuration") {
-                        for childAddr in ReadChildren(addr)
-                            stack.Push(childAddr)
-                    } else if (cls != "ProximityPrompt") {
-                        ; still walk Model children once
-                        if (cls = "Model" || InStr(cls, "Part") = 0) {
-                            for childAddr in ReadChildren(addr)
-                                stack.Push(childAddr)
-                        }
-                    }
-                } catch {
-                    continue
-                }
-            }
-            if (!count)
-                lines.Push("(dialogprompt 없음)")
-            else
-                lines.Push("(listed=" count ")")
-        }
+        zones := workspace ? FindChildByNameCI(workspace, "zones") : 0
+        fishing := zones ? FindChildByNameCI(zones, "fishing") : 0
+        active := workspace ? FindChildByNameCI(workspace, "active") : 0
+        dataModel := GetDataModel()
+        replicated := dataModel ? FindChildByNameCI(dataModel, "ReplicatedStorage") : 0
+        DumpHuntObjectSection(fishing, "Workspace/zones/fishing", writer)
+        DumpHuntObjectSection(zones, "Workspace/zones", writer)
+        DumpHuntObjectSection(active, "Workspace/active", writer)
+        DumpHuntObjectSection(FindHudTopAnnouncementsRoot(), "PlayerGui/hud/safezone/topannouncements", writer)
+        DumpHuntObjectSection(replicated, "ReplicatedStorage", writer)
+        DumpHuntObjectSection(FindPlayerGui(), "PlayerGui", writer)
+        DumpHuntObjectSection(workspace, "Workspace", writer)
+        writer.Push("[DUMP COMPLETE] " A_Now)
+        writer.Close()
+        writer := 0
+        g_HuntScanDiag := "전체 덤프 저장: " path
+        A_Clipboard := path
+        UpdateHuntStatusUi(g_ActiveHuntKeys)
+        Run('notepad.exe "' path '"')
     } catch as err {
-        lines.Push("npcs dump error: " err.Message)
-    }
-
-    _WriteHuntDumpFile(path, lines)
-    try A_Clipboard := path
-    try Run('notepad.exe "' path '"')
-    try TrayTip("NPC 대화 덤프: " path, "개발자 옵션", "Mute")
-    g_HuntScanDiag .= "`nNPC 대화 덤프: " path
-}
-
-IsGameMenuDumpNoiseRoot(name) {
-    n := StrLower(Trim(name))
-    static noise := Map(
-        "chat", 1, "bubblechat", 1, "freecam", 1, "touchgui", 1, "devtools", 1,
-        "proximityprompts", 1, "topannouncements", 1, "announcements", 1,
-        "sound", 1, "shore", 1
-    )
-    if (noise.Has(n))
-        return true
-    if (InStr(n, "chat") && !InStr(n, "purchase"))
-        return true
-    return false
-}
-
-IsGameMenuLikeRootName(name) {
-    n := StrLower(Trim(name))
-    if (n = "")
-        return false
-    keywords := [
-        "setting", "settings", "option", "options", "menu", "pause",
-        "config", "preference", "preferences", "modal", "window",
-        "panel", "popup", "overlay", "interface", "esc", "exit",
-        "leave", "server", "teleport", "shop", "store", "inventory",
-        "equip", "index", "bestiary", "quest", "map", "emote",
-        "performance", "friend", "challenge", "daily", "reward",
-        "gifting", "faction", "skin", "crate", "booth", "survey",
-        "quickaccess", "over", "darken", "tooltip", "return"
-    ]
-    for kw in keywords {
-        if (n = kw || InStr(n, kw))
-            return true
-    }
-    return false
-}
-
-IsScreenGuiEnabledFlag(addr) {
-    global OFFSETS
-    if (!addr || !OFFSETS.Has("ScreenGuiEnabled"))
-        return true
-    try return ReadByte(addr + (OFFSETS["ScreenGuiEnabled"] + 0)) ? true : false
-    catch {
-        return true
+        if IsObject(writer)
+            try writer.Push("[DUMP INCOMPLETE] " err.Message)
+        MsgBox("헌트 덤프 실패: " err.Message "`n부분 파일: " path, "헌트 덤프")
+    } finally {
+        if IsObject(writer)
+            writer.Close()
+        g_HuntDetectBusy := false
     }
 }
 
-FormatGuiDumpRootSummary(addr) {
-    cls := ""
-    nm := ""
-    try cls := ReadClassName(addr)
-    try nm := ReadInstanceName(addr)
-
-    vis := "?"
-    try vis := ReadGuiObjectVisible(addr) ? "vis" : "hid"
-
-    en := ""
-    try {
-        if (cls = "ScreenGui" || cls = "BillboardGui")
-            en := IsScreenGuiEnabledFlag(addr) ? " en" : " dis"
-    } catch {
+DumpHuntObjectSection(root, label, lines) {
+    lines.Push("`n========== " label " ==========")
+    if !root {
+        lines.Push("[ROOT MISSING] " label)
+        return
     }
-
-    sizePart := ""
-    try {
-        rect := ReadAbsoluteRect(addr)
-        if (IsObject(rect))
-            sizePart := " " Round(rect.w) "x" Round(rect.h) " @(" Round(rect.x) "," Round(rect.y) ")"
-    } catch {
-    }
-
-    return "[" cls "] " nm " " vis en sizePart
-}
-
-; ScreenGui 자체는 hid여도 자식 Main 등만 켜져 있는 경우가 많음
-HasLikelyOpenGuiContent(rootAddr, maxVisit := 1200) {
-    if (!rootAddr)
-        return false
-
-    try {
-        if (ReadGuiObjectVisible(rootAddr)) {
-            rect := ReadAbsoluteRect(rootAddr)
-            if (IsObject(rect) && rect.w >= 80 && rect.h >= 80)
-                return true
-        }
-    } catch {
-    }
-
-    stack := [rootAddr]
-    visited := 0
-    while (stack.Length > 0 && visited < maxVisit) {
-        addr := stack.Pop()
-        visited += 1
-        if (addr = rootAddr) {
-            try {
-                for childAddr in ReadChildren(addr)
-                    stack.Push(childAddr)
-            } catch {
-            }
+    stack := [[root, label]]
+    seen := Map()
+    walked := 0, failed := 0
+    while stack.Length {
+        item := stack.Pop()
+        addr := item[1], path := item[2]
+        if (!addr || seen.Has(addr))
             continue
-        }
+        seen[addr] := true
+        walked += 1
         try {
             cls := ReadClassName(addr)
-            if (cls = "Frame" || cls = "CanvasGroup" || cls = "ScrollingFrame"
-                || cls = "TextButton" || cls = "ImageButton" || cls = "ImageLabel") {
-                vis := false
-                try vis := ReadGuiObjectVisible(addr)
-                if (vis) {
-                    rect := ReadAbsoluteRect(addr)
-                    if (IsObject(rect) && rect.w >= 60 && rect.h >= 40)
-                        return true
-                }
-            }
-            if (visited < maxVisit) {
-                for childAddr in ReadChildren(addr)
-                    stack.Push(childAddr)
-            }
-        } catch {
-            continue
-        }
-    }
-    return false
-}
-
-DumpGuiChildrenSummary(rootAddr, lines, maxChildren := 80) {
-    if (!rootAddr)
-        return
-    count := 0
-    try {
-        for childAddr in ReadChildren(rootAddr) {
-            count += 1
-            if (count > maxChildren) {
-                lines.Push("  ... (" maxChildren "개만 표시)")
-                break
-            }
-            try lines.Push("  - " FormatGuiDumpRootSummary(childAddr))
-            catch {
-            }
-        }
-    } catch as err {
-        lines.Push("  children error: " err.Message)
-    }
-    if (!count)
-        lines.Push("  (자식 없음)")
-}
-
-; 게임 내 설정/메뉴/모달 창 덤프 (개발자 옵션)
-; Fisch는 ScreenGui.Visible=false 인 채로 자식만 켜는 경우가 많아,
-; Enabled + 실제 열린 콘텐츠 여부를 기준으로 전부 덤프합니다.
-DumpGameMenuGuiDebug(*) {
-    global g_HuntScanDiag, APPDATA_DIR, OFFSETS
-
-    path := APPDATA_DIR "\game-menu-gui-dump.txt"
-    lines := []
-    lines.Push("=== Game Menu / Settings GUI dump " A_Now " ===")
-    lines.Push("")
-    lines.Push("원하는 창을 연 상태에서 덤프하세요.")
-    lines.Push("ScreenGui가 hid여도 자식이 보이면 OPEN으로 잡아 전체 트리를 남깁니다.")
-    lines.Push("hud / Performance / CoreGui 도 포함합니다.")
-    lines.Push("")
-
-    if (!IsMemoryReady() || !IsInFischGame()) {
-        lines.Push("Roblox/Fisch 미연결")
-        _WriteHuntDumpFile(path, lines)
-        try A_Clipboard := path
-        try Run('notepad.exe "' path '"')
-        try TrayTip("설정/메뉴 덤프 실패: 미연결", "개발자 옵션", "Mute")
-        return
-    }
-
-    playerGui := FindPlayerGui()
-    if (!playerGui) {
-        lines.Push("PlayerGui 없음")
-        _WriteHuntDumpFile(path, lines)
-        try Run('notepad.exe "' path '"')
-        return
-    }
-
-    topChildren := []
-    try {
-        for childPtr in ReadChildren(playerGui)
-            topChildren.Push(childPtr)
-    } catch as err {
-        lines.Push("PlayerGui children error: " err.Message)
-    }
-
-    lines.Push("========== PlayerGui top-level (class/name/vis/size) ==========")
-    for childPtr in topChildren {
-        try {
-            summary := FormatGuiDumpRootSummary(childPtr)
-            openMark := ""
-            try {
-                cls := ReadClassName(childPtr)
-                nm := ReadInstanceName(childPtr)
-                if (cls = "ScreenGui" && IsScreenGuiEnabledFlag(childPtr) && !IsGameMenuDumpNoiseRoot(nm)) {
-                    if (HasLikelyOpenGuiContent(childPtr))
-                        openMark := " <<OPEN?>>"
-                }
-            } catch {
-            }
-            lines.Push("  " summary openMark)
-        } catch {
-        }
-    }
-    lines.Push("")
-
-    openHits := []
-    namedHits := []
-    priorityHits := []
-    seen := Map()
-    priorityNames := Map(
-        "performance", 1, "friends", 1, "challenges", 1, "bestiary", 1,
-        "emotewheel", 1, "quickaccess", 1, "over", 1, "darkenfade", 1,
-        "equipwheeloverlay", 1, "promptconfirmation", 1, "eventappraise", 1,
-        "skin crate", 1, "skincrate", 1, "gifting", 1, "dailyrewards", 1,
-        "limitedquests", 1, "newshopmockup", 1, "factions", 1, "booth", 1,
-        "return", 1, "tooltip", 1, "serverinfo", 1, "currentserverboosts", 1
-    )
-
-    for childPtr in topChildren {
-        try {
-            cls := ReadClassName(childPtr)
-            nm := ReadInstanceName(childPtr)
-            n := StrLower(Trim(nm))
-            if (cls != "ScreenGui" && cls != "Frame" && cls != "CanvasGroup")
-                continue
-            if IsGameMenuDumpNoiseRoot(nm)
-                continue
-
-            if (priorityNames.Has(n) || IsGameMenuLikeRootName(nm)) {
-                if !seen.Has(childPtr) {
-                    seen[childPtr] := true
-                    priorityHits.Push(childPtr)
-                }
-            }
-
-            if (cls = "ScreenGui" && IsScreenGuiEnabledFlag(childPtr) && HasLikelyOpenGuiContent(childPtr)) {
-                if !seen.Has(childPtr) {
-                    seen[childPtr] := true
-                    openHits.Push(childPtr)
-                } else if (!HasValueInAddrList(openHits, childPtr)) {
-                    openHits.Push(childPtr)
-                }
-            } else if (IsGameMenuLikeRootName(nm)) {
-                if !HasValueInAddrList(namedHits, childPtr)
-                    namedHits.Push(childPtr)
-            }
-        } catch {
-        }
-    }
-
-    lines.Push("========== OPEN candidates (Enabled + visible content) FULL ==========")
-    if (!openHits.Length) {
-        lines.Push("(OPEN 후보 없음 — 창을 연 뒤 다시 덤프하세요)")
-    } else {
-        for root in openHits {
-            try {
-                lines.Push("--- OPEN " FormatGuiDumpRootSummary(root) " ---")
-                DumpGuiInstanceTree(root, ReadInstanceName(root), lines, 0, 14, 5000)
-                lines.Push("")
-            } catch as err {
-                lines.Push("dump error: " err.Message)
-            }
-        }
-    }
-    lines.Push("")
-
-    lines.Push("========== priority / settings-like roots FULL ==========")
-    dumpCount := 0
-    for root in priorityHits {
-        if (HasValueInAddrList(openHits, root))
-            continue
-        try {
-            lines.Push("--- " FormatGuiDumpRootSummary(root) " ---")
-            ; 닫혀 있어도 구조 확인용으로 충분히 덤프
-            DumpGuiInstanceTree(root, ReadInstanceName(root), lines, 0, 10, 2500)
-            lines.Push("")
-            dumpCount += 1
+            name := ReadInstanceName(addr)
+            line := path " [" cls "] @" Format("0x{:X}", addr) " name=" name
+            if (cls = "TextLabel" || cls = "TextButton" || cls = "TextBox")
+                line .= " text=" StrReplace(StrReplace(ReadGuiText(addr), "`r", "\r"), "`n", "\n")
+            if InStr(cls, "Value")
+                line .= " " ReadHuntDumpValue(addr, cls)
+            lines.Push(line)
         } catch as err {
-            lines.Push("dump error: " err.Message)
+            failed += 1
+            lines.Push("[READ ERROR] " path " : " err.Message)
         }
-    }
-    if (!dumpCount && !priorityHits.Length)
-        lines.Push("(우선 후보 없음)")
-    lines.Push("")
-
-    ; hud 는 노이즈로 스킵하지 않음 — 메뉴가 여기 들어있는 경우가 많음
-    lines.Push("========== hud children summary + open/menu frames FULL ==========")
-    try {
-        hud := FindChildByNameCI(playerGui, "hud")
-        if (!hud) {
-            lines.Push("(hud 없음)")
-        } else {
-            lines.Push(FormatGuiDumpRootSummary(hud))
-            DumpGuiChildrenSummary(hud, lines, 120)
-            lines.Push("")
-            for childAddr in ReadChildren(hud) {
-                try {
-                    nm := ReadInstanceName(childAddr)
-                    cls := ReadClassName(childAddr)
-                    if (cls != "Frame" && cls != "CanvasGroup" && cls != "ScreenGui" && cls != "ScrollingFrame")
-                        continue
-                    interesting := IsGameMenuLikeRootName(nm) || HasLikelyOpenGuiContent(childAddr, 600)
-                    if !interesting
-                        continue
-                    lines.Push("--- hud/" nm " " FormatGuiDumpRootSummary(childAddr) " ---")
-                    DumpGuiInstanceTree(childAddr, "hud/" nm, lines, 0, 12, 3000)
-                    lines.Push("")
-                } catch {
-                }
-            }
-        }
-    } catch as err {
-        lines.Push("hud dump error: " err.Message)
-    }
-    lines.Push("")
-
-    ; CoreGui (Roblox Esc 메뉴 / 설정)
-    lines.Push("========== CoreGui / RobloxGui ==========")
-    try {
-        coreGui := GetCoreGui()
-        if (!coreGui) {
-            lines.Push("(CoreGui 없음)")
-        } else {
-            lines.Push("CoreGui children:")
-            DumpGuiChildrenSummary(coreGui, lines, 80)
-            robloxGui := GetRobloxGui()
-            if (robloxGui) {
-                lines.Push("")
-                lines.Push("RobloxGui children:")
-                DumpGuiChildrenSummary(robloxGui, lines, 100)
-                for probe in ["Settings", "settings", "SettingsHub", "MoreMenu", "TopBarApp", "PlayerList"] {
-                    hit := FindChildByNameCI(robloxGui, probe)
-                    if (!hit)
-                        hit := FindGuiDescendantByName(robloxGui, probe, 20000)
-                    if (!hit)
-                        continue
-                    lines.Push("")
-                    lines.Push("--- CoreGui/RobloxGui/" probe " ---")
-                    DumpGuiInstanceTree(hit, probe, lines, 0, 10, 2500)
-                }
-            }
-        }
-    } catch as err {
-        lines.Push("CoreGui dump error: " err.Message)
-    }
-    lines.Push("")
-
-    lines.Push("========== visible Text/ImageButtons near cursor-sized scan ==========")
-    try {
-        stack := [playerGui]
-        visited := 0
-        found := 0
-        while (stack.Length > 0 && visited < 180000 && found < 160) {
-            addr := stack.Pop()
-            visited += 1
-            try {
-                className := ReadClassName(addr)
-                if (className = "TextButton" || className = "ImageButton") {
-                    vis := true
-                    try vis := ReadGuiObjectVisible(addr)
-                    if (vis) {
-                        rect := ReadAbsoluteRect(addr)
-                        if (IsObject(rect) && rect.w >= 20 && rect.h >= 16 && rect.w <= 900 && rect.h <= 400) {
-                            name := ReadInstanceName(addr)
-                            text := ""
-                            try text := ReadGuiText(addr)
-                            catch {
-                            }
-                            parent := ReadParent(addr)
-                            parentName := parent ? ReadInstanceName(parent) : ""
-                            lines.Push(
-                                "[" className "] name=" name
-                                " parent=" parentName
-                                " size=" Round(rect.w) "x" Round(rect.h)
-                                " @(" Round(rect.x) "," Round(rect.y) ")"
-                                " text=`"" RegExReplace(text, "[\r\n\t]+", " ") "`""
-                            )
-                            found += 1
-                        }
-                    }
-                }
-                for childAddr in ReadChildren(addr)
-                    stack.Push(childAddr)
-            } catch {
-                continue
-            }
-        }
-        lines.Push("(scanned nodes=" visited ", listed visible buttons=" found ")")
-    } catch as err {
-        lines.Push("scan error: " err.Message)
-    }
-
-    _WriteHuntDumpFile(path, lines)
-    try A_Clipboard := path
-    try Run('notepad.exe "' path '"')
-    try TrayTip("설정/메뉴 덤프: " path, "개발자 옵션", "Mute")
-    g_HuntScanDiag .= "`n설정/메뉴 덤프: " path
-}
-
-HasValueInAddrList(list, addr) {
-    for item in list {
-        if (item = addr)
-            return true
-    }
-    return false
-}
-
-DumpInstanceNameTree(rootAddr, label, lines, depth, maxDepth, maxNodes) {
-    if (!rootAddr || depth > maxDepth || lines.Length > maxNodes + 50)
-        return 0
-
-    indent := ""
-    Loop depth
-        indent .= "  "
-
-    name := ""
-    className := ""
-    try name := ReadInstanceName(rootAddr)
-    try className := ReadClassName(rootAddr)
-    lines.Push(indent "[" className "] " (name != "" ? name : "?"))
-
-    walked := 1
-    if (depth >= maxDepth)
-        return walked
-
-    try {
-        for childAddr in ReadChildren(rootAddr) {
-            if (lines.Length > maxNodes + 50)
-                break
-            walked += DumpInstanceNameTree(childAddr, "", lines, depth + 1, maxDepth, maxNodes)
-        }
-    } catch {
-    }
-    return walked
-}
-
-DumpGuiInstanceTree(rootAddr, label, lines, depth, maxDepth, maxNodes) {
-    if (!rootAddr || depth > maxDepth || lines.Length > maxNodes + 80)
-        return 0
-
-    indent := ""
-    Loop depth
-        indent .= "  "
-
-    name := ""
-    className := ""
-    try name := ReadInstanceName(rootAddr)
-    try className := ReadClassName(rootAddr)
-
-    textPart := ""
-    if (className = "TextLabel" || className = "TextButton" || className = "TextBox") {
+        ; Still attempt descendants if reading this node's metadata failed.
         try {
-            t := ReadHuntGuiText(rootAddr)
-            if (t != "") {
-                t := RegExReplace(t, "[\r\n\t]+", " ")
-                if (StrLen(t) > 160)
-                    t := SubStr(t, 1, 160) "…"
-                textPart := " = `"" t "`""
-            }
-        } catch {
-        }
-    }
-
-    lines.Push(indent "[" className "] " (name != "" ? name : "?") textPart)
-
-    walked := 1
-    if (depth >= maxDepth)
-        return walked
-
-    try {
-        for childAddr in ReadChildren(rootAddr) {
-            if (lines.Length > maxNodes + 80)
-                break
-            walked += DumpGuiInstanceTree(childAddr, "", lines, depth + 1, maxDepth, maxNodes)
-        }
-    } catch {
-    }
-    return walked
-}
-
-; StellaWave Melody: ImageId + AbsolutePosition 포함 트리 (Noiseform 때처럼 기믹 구조 파악용)
-DumpGuiInstanceTreeRich(rootAddr, lines, depth, maxDepth, maxNodes) {
-    if (!rootAddr || depth > maxDepth || lines.Length > maxNodes + 80)
-        return 0
-
-    indent := ""
-    Loop depth
-        indent .= "  "
-
-    name := ""
-    className := ""
-    try name := ReadInstanceName(rootAddr)
-    try className := ReadClassName(rootAddr)
-
-    extra := ""
-    try {
-        rect := ReadAbsoluteRect(rootAddr)
-        if (IsObject(rect))
-            extra .= " " Round(rect.w) "x" Round(rect.h) " @(" Round(rect.x) "," Round(rect.y) ")"
-    } catch {
-    }
-    try {
-        vis := ReadGuiObjectVisible(rootAddr) ? "vis" : "hid"
-        extra .= " " vis
-    } catch {
-    }
-    if (className = "TextLabel" || className = "TextButton" || className = "TextBox") {
-        try {
-            t := ReadHuntGuiText(rootAddr)
-            if (t != "") {
-                t := RegExReplace(t, "[\r\n\t]+", " ")
-                if (StrLen(t) > 120)
-                    t := SubStr(t, 1, 120) "…"
-                extra .= " text=`"" t "`""
-            }
-        } catch {
-        }
-    }
-    if (InStr(className, "Image") || className = "ImageButton" || className = "ImageLabel") {
-        try {
-            img := ReadGuiImage(rootAddr)
-            if (img != "") {
-                if (StrLen(img) > 100)
-                    img := SubStr(img, 1, 100) "…"
-                extra .= " img=" img
-            }
-        } catch {
-        }
-    }
-
-    lines.Push(indent "[" className "] " (name != "" ? name : "?") extra)
-
-    walked := 1
-    if (depth >= maxDepth)
-        return walked
-
-    try {
-        for childAddr in ReadChildren(rootAddr) {
-            if (lines.Length > maxNodes + 80)
-                break
-            walked += DumpGuiInstanceTreeRich(childAddr, lines, depth + 1, maxDepth, maxNodes)
-        }
-    } catch {
-    }
-    return walked
-}
-
-IsStellaWaveDumpNameHit(name) {
-    n := StrLower(Trim(name))
-    if (n = "")
-        return false
-    needles := ["stella", "stellawave", "starwave", "melody", "zodiac", "constellation"
-        , "horoscope", "aries", "taurus", "gemini", "cancer", "leo", "virgo"
-        , "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"
-        , "sign", "astro", "constel", "wavegame", "notebar", "musicbar"]
-    for needle in needles {
-        if InStr(n, needle)
-            return true
-    }
-    return false
-}
-
-DumpStellaWaveMelodyDebug(*) {
-    global APPDATA_DIR, ROD
-
-    path := APPDATA_DIR "\stellawave-melody-dump.txt"
-    lines := []
-    lines.Push("=== StellaWave Melody dump " A_Now " ===")
-    lines.Push("기믹(위 고정 문양 + 아래 스크롤 문양)이 화면에 있는 동안 덤프하세요.")
-    lines.Push("")
-
-    if (!IsMemoryReady() || !IsInFischGame()) {
-        lines.Push("Roblox/Fisch 미연결")
-        _WriteHuntDumpFile(path, lines)
-        try Run('notepad.exe "' path '"')
-        try TrayTip("StellaWave 덤프 실패: 미연결", "개발자 옵션", "Mute")
-        return
-    }
-
-    playerGui := FindPlayerGui()
-    if (!playerGui) {
-        lines.Push("PlayerGui 없음")
-        _WriteHuntDumpFile(path, lines)
-        try Run('notepad.exe "' path '"')
-        return
-    }
-
-    try lines.Push("ROD=" (IsSet(ROD) ? ROD : "?"))
-    catch {
-    }
-    lines.Push("")
-
-    topChildren := []
-    try {
-        for childPtr in ReadChildren(playerGui)
-            topChildren.Push(childPtr)
-    } catch as err {
-        lines.Push("PlayerGui children error: " err.Message)
-    }
-
-    lines.Push("========== PlayerGui top-level ==========")
-    nameHits := []
-    openHits := []
-    for childPtr in topChildren {
-        try {
-            summary := FormatGuiDumpRootSummary(childPtr)
-            nm := ReadInstanceName(childPtr)
-            cls := ReadClassName(childPtr)
-            mark := ""
-            if IsStellaWaveDumpNameHit(nm)
-                mark .= " <<STELLA?>>"
-            if (cls = "ScreenGui" && IsScreenGuiEnabledFlag(childPtr) && HasLikelyOpenGuiContent(childPtr)) {
-                mark .= " <<OPEN?>>"
-                openHits.Push(childPtr)
-            }
-            if (mark != "" || IsStellaWaveDumpNameHit(nm))
-                nameHits.Push(childPtr)
-            lines.Push("  " summary mark)
-        } catch {
-        }
-    }
-    lines.Push("")
-
-    ; reel 은 Noiseform/일반 낚시와 겹칠 수 있어 항상 깊게
-    try {
-        reelGui := GetReelGui()
-        if (reelGui) {
-            lines.Push("========== reel ScreenGui (rich) ==========")
-            lines.Push("--- " FormatGuiDumpRootSummary(reelGui) " ---")
-            DumpGuiInstanceTreeRich(reelGui, lines, 0, 14, 6000)
-            lines.Push("")
-        } else {
-            lines.Push("reel ScreenGui: 없음")
-            lines.Push("")
-        }
-    } catch as err {
-        lines.Push("reel dump error: " err.Message)
-        lines.Push("")
-    }
-
-    seen := Map()
-    dumpList := []
-    for addr in nameHits {
-        if !seen.Has(addr) {
-            seen[addr] := true
-            dumpList.Push(addr)
-        }
-    }
-    for addr in openHits {
-        if !seen.Has(addr) {
-            seen[addr] := true
-            dumpList.Push(addr)
-        }
-    }
-
-    lines.Push("========== name/OPEN hits (rich tree) ==========")
-    if (!dumpList.Length) {
-        lines.Push("(이름/OPEN 후보 없음 — 그래도 열린 ScreenGui를 전부 얕게 덤프)")
-        for childPtr in topChildren {
-            try {
-                if (ReadClassName(childPtr) != "ScreenGui")
-                    continue
-                if !IsScreenGuiEnabledFlag(childPtr)
-                    continue
-                lines.Push("--- " FormatGuiDumpRootSummary(childPtr) " ---")
-                DumpGuiInstanceTreeRich(childPtr, lines, 0, 8, 2500)
-                lines.Push("")
-            } catch {
-            }
-        }
-    } else {
-        for addr in dumpList {
-            try {
-                lines.Push("--- " FormatGuiDumpRootSummary(addr) " ---")
-                DumpGuiInstanceTreeRich(addr, lines, 0, 14, 5000)
-                lines.Push("")
-            } catch {
-            }
-        }
-    }
-
-    ; 텍스트 힌트 스캔
-    lines.Push("========== text/image keyword scan (open roots) ==========")
-    scanRoots := dumpList.Length ? dumpList : openHits
-    if (!scanRoots.Length) {
-        for childPtr in topChildren {
-            try {
-                if (ReadClassName(childPtr) = "ScreenGui" && IsScreenGuiEnabledFlag(childPtr))
-                    scanRoots.Push(childPtr)
-            } catch {
-            }
-        }
-    }
-    hitCount := 0
-    for root in scanRoots {
-        stack := [root]
-        visited := 0
-        while (stack.Length > 0 && visited < 4000 && hitCount < 200) {
-            addr := stack.Pop()
-            visited += 1
-            try {
-                for c in ReadChildren(addr)
-                    stack.Push(c)
-            } catch {
-            }
-            try {
-                nm := ReadInstanceName(addr)
-                cls := ReadClassName(addr)
-                blob := StrLower(nm)
-                t := ""
-                if (cls = "TextLabel" || cls = "TextButton" || cls = "TextBox") {
-                    try t := ReadHuntGuiText(addr)
-                    catch {
-                    }
-                    blob .= " " StrLower(t)
-                }
-                img := ""
-                if (InStr(cls, "Image")) {
-                    try img := ReadGuiImage(addr)
-                    catch {
-                    }
-                    blob .= " " StrLower(img)
-                }
-                if !(InStr(blob, "click") || InStr(blob, "hold") || InStr(blob, "melody")
-                    || InStr(blob, "stella") || InStr(blob, "zodiac") || InStr(blob, "aries")
-                    || InStr(blob, "sign") || IsStellaWaveDumpNameHit(nm))
-                    continue
-                lines.Push("  " FormatGuiDumpRootSummary(addr) (t != "" ? " text=`"" t "`"" : "") (img != "" ? " img=" img : ""))
-                hitCount += 1
-            } catch {
-            }
-        }
-    }
-    if (!hitCount)
-        lines.Push("(키워드 히트 없음)")
-
-    ; 파싱된 top/bottom ImageId — 매핑 검증용
-    lines.Push("")
-    lines.Push("========== Stellarwave parsed signs ==========")
-    try {
-        reelGui := GetReelGui()
-        signbar := GetStellarwaveSignbar(reelGui)
-        container := GetStellarwaveSignContainer()
-        lines.Push("signbar=" (signbar ? Format("0x{:X}", signbar) : "0")
-            " vis=" (signbar && ReadGuiObjectVisible(signbar) ? "1" : "0"))
-        lines.Push("signContainer=" (container ? Format("0x{:X}", container) : "0")
-            " vis=" (container && ReadGuiObjectVisible(container) ? "1" : "0"))
-        tops := CollectStellarwaveTopSigns(signbar)
-        lines.Push("--- top L→R (signbar/star/sign) ---")
-        for i, t in tops
-            lines.Push(Format("  T{:02d} img={} x={} filled={}", i, t.img, Round(t.x), t.filled ? 1 : 0))
-        lines.Push("filledPrefix=" CountStellarwaveFilledStars(tops))
-        lines.Push("--- bottom remaining TextButtons (baseSign) ---")
-        bottoms := CollectStellarwaveBottomButtons(container)
-        for img, btn in bottoms {
-            nm := ""
-            try nm := ReadInstanceName(btn)
-            catch {
-            }
-            lines.Push(Format("  {} img={}", nm != "" ? nm : "?", img))
-        }
-        lines.Push("--- map lookup (next unfilled only) ---")
-        pairMap := GetStellarwaveTopToBottomMap()
-        filled := CountStellarwaveFilledStars(tops)
-        for i, t in tops {
-            want := pairMap.Has(t.img) ? pairMap[t.img] : "?"
-            hit := (want != "?" && bottoms.Has(want)) ? "OK" : (t.filled ? "done" : "MISS")
-            mark := (i = filled + 1) ? " <<NEXT>>" : ""
-            lines.Push(Format("  T{:02d} {} → {} [{}]{}", i, t.img, want, hit, mark))
-        }
-    } catch as err {
-        lines.Push("parsed signs error: " err.Message)
-    }
-
-    _WriteHuntDumpFile(path, lines)
-    try A_Clipboard := path
-    try Run('notepad.exe "' path '"')
-    try TrayTip("StellaWave 덤프 저장됨`n" path, "개발자 옵션", "Mute")
-}
-
-IsHalibutDumpNameHit(name) {
-    n := StrLower(Trim(name))
-    if (n = "")
-        return false
-    if IsHalibutWarningName(name)
-        return true
-    needles := ["halibut", "harpoon", "spirit", "warning", "warn", "alert"
-        , "exclaim", "bang", "danger", "mark", "caution", "shock", "ping"]
-    for needle in needles {
-        if InStr(n, needle)
-            return true
-    }
-    return false
-}
-
-DumpHalibutHarpoonDebug(*) {
-    global APPDATA_DIR, ROD
-
-    path := APPDATA_DIR "\halibut-harpoon-dump.txt"
-    lines := []
-    lines.Push("=== Halibut Harpoon dump " A_Now " ===")
-    lines.Push("느낌표(!) 경고가 릴 바에 떠 있는 동안 덤프하세요.")
-    lines.Push("")
-
-    if (!IsMemoryReady() || !IsInFischGame()) {
-        lines.Push("Roblox/Fisch 미연결")
-        _WriteHuntDumpFile(path, lines)
-        try Run('notepad.exe "' path '"')
-        try TrayTip("Halibut 덤프 실패: 미연결", "개발자 옵션", "Mute")
-        return
-    }
-
-    try lines.Push("ROD=" (IsSet(ROD) ? ROD : "?"))
-    catch {
-    }
-    lines.Push("IsHalibutRod=" (IsHalibutHarpoonRodText(IsSet(ROD) ? ROD : "") ? 1 : 0))
-    lines.Push("")
-
-    reelGui := 0
-    try reelGui := GetReelGui()
-    catch {
-    }
-    if (!reelGui) {
-        lines.Push("reel ScreenGui: 없음")
-        _WriteHuntDumpFile(path, lines)
-        try Run('notepad.exe "' path '"')
-        return
-    }
-
-    lines.Push("========== reel ScreenGui (rich) ==========")
-    lines.Push("--- " FormatGuiDumpRootSummary(reelGui) " ---")
-    DumpGuiInstanceTreeRich(reelGui, lines, 0, 12, 4000)
-    lines.Push("")
-
-    ctx := GetReelBarContext()
-    barAddr := (ctx && ctx.bar) ? ctx.bar : 0
-    lines.Push("========== Halibut warning probe ==========")
-    lines.Push("bar=" (barAddr ? Format("0x{:X}", barAddr) : "0"))
-    warnX := ""
-    try warnX := GetHalibutWarningCenter(barAddr)
-    catch as err {
-        lines.Push("GetHalibutWarningCenter error: " err.Message)
-    }
-    lines.Push("warnCenterX=" (warnX = "" ? "(none)" : warnX))
-    if (ctx && ctx.fish) {
-        try {
-            fishPos := ReadFramePosition(ctx.fish)
-            fishSize := ReadFrameSize(ctx.fish)
-            lines.Push(Format("fishCenterX={1:.4f}", fishPos.X + fishSize.X / 2))
-        } catch {
-        }
-    }
-    if (ctx && ctx.playerbar) {
-        try {
-            pbPos := ReadFramePosition(ctx.playerbar)
-            pbSize := ReadFrameSize(ctx.playerbar)
-            lines.Push(Format("playerbar L={1:.4f} W={2:.4f}", pbPos.X, pbSize.X))
-        } catch {
-        }
-    }
-    lines.Push("")
-    lines.Push("--- bar/reel children scored as warning candidates ---")
-    searchRoots := []
-    if (barAddr)
-        searchRoots.Push(barAddr)
-    try {
-        parent := ReadParent(barAddr)
-        if (parent)
-            searchRoots.Push(parent)
-    } catch {
-    }
-    for rootAddr in searchRoots {
-        rootName := ""
-        try rootName := ReadInstanceName(rootAddr)
-        catch {
-        }
-        lines.Push("root=" rootName)
-        try {
-            for childPtr in ReadChildren(rootAddr) {
-                name := ReadInstanceName(childPtr)
-                cls := ReadClassName(childPtr)
-                if (IsHalibutIgnoredReelChild(name))
-                    continue
-                vis := "?"
-                try vis := ReadGuiObjectVisible(childPtr) ? "vis" : "hid"
-                catch {
-                }
-                score := 0
-                if (IsHalibutWarningName(name))
-                    score += 100
-                if (InStr(name, "!") || InStr(StrLower(name), "excl"))
-                    score += 80
-                img := ""
-                if (InStr(cls, "Image")) {
-                    try img := ReadGuiImage(childPtr)
-                    catch {
-                    }
-                }
-                rectExtra := ""
-                try {
-                    rect := ReadAbsoluteRect(childPtr)
-                    if (IsObject(rect))
-                        rectExtra := Format(" {}x{} @({},{})", Round(rect.w), Round(rect.h), Round(rect.x), Round(rect.y))
-                } catch {
-                }
-                mark := score >= 50 ? " <<CAND>>" : ""
-                if (score >= 50 || IsHalibutDumpNameHit(name) || vis = "vis")
-                    lines.Push(Format("  [{}] {} score={} {}{}{}{}"
-                        , cls, name, score, vis, rectExtra
-                        , (img != "" ? " img=" img : ""), mark))
+            for child in ReadChildren(addr) {
+                childName := "?"
+                try childName := ReadInstanceName(child)
+                stack.Push([child, path "/" childName])
             }
         } catch as err {
-            lines.Push("  children error: " err.Message)
+            failed += 1
+            lines.Push("[CHILDREN READ ERROR] " path " : " err.Message)
         }
+        if (Mod(walked, 500) = 0)
+            Sleep(-1)
     }
-
-    _WriteHuntDumpFile(path, lines)
-    try A_Clipboard := path
-    try Run('notepad.exe "' path '"')
-    try TrayTip("Halibut 덤프 저장됨`n" path, "개발자 옵션", "Mute")
+    lines.Push("[SUMMARY] nodes=" walked " limited=0 errors=" failed)
+}
+ReadHuntDumpValue(addr, cls) {
+    global OFFSETS
+    if (!IsSet(OFFSETS) || !OFFSETS.Has("Value"))
+        return "value=[OFFSET UNAVAILABLE]"
+    offset := OFFSETS["Value"] + 0
+    prefix := "valueOffset=" Format("0x{:X}", offset) " "
+    try {
+        size := cls = "BoolValue" ? 1 : 8
+        raw := ReadBytes(addr + offset, size)
+        if !(raw is Buffer)
+            return prefix "value=[READ ERROR]"
+        switch cls {
+            case "StringValue":
+                value := ReadWorldStringValue(addr)
+                return prefix 'value="' StrReplace(StrReplace(value, "`r", "\r"), "`n", "\n") '"'
+            case "BoolValue":
+                value := NumGet(raw, 0, "UChar")
+                return prefix "value=" (value = 0 ? "false" : value = 1 ? "true" : "[INVALID BOOL " value "]")
+            case "IntValue":
+                return prefix "value=" NumGet(raw, 0, "Int64")
+            case "NumberValue":
+                return prefix "value=" NumGet(raw, 0, "Double")
+            case "ObjectValue":
+                target := NumGet(raw, 0, "Int64")
+                value := prefix "value=" Format("0x{:X}", target)
+                if target
+                    value .= " target=" ReadInstanceName(target)
+                return value
+            default:
+                return prefix "value=[UNSUPPORTED " cls "]"
+        }
+    } catch as err {
+        return prefix "value=[READ ERROR: " err.Message "]"
+    }
 }

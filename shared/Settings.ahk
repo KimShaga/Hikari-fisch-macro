@@ -40,53 +40,6 @@ SaveSettingsFile() {
     }
 }
 
-FormatSettingValue(value, isInteger := false, decimals := 2) {
-    if (isInteger)
-        return Round(value)
-
-    return Format("{:." decimals "f}", value)
-}
-
-ValidateAndSaveMain(key, ctrl, minValue, maxValue, isInteger := false, decimals := 2) {
-    global SETTINGS, MAIN
-
-    oldValue := MAIN[key]
-    rawValue := Trim(ctrl.Value)
-
-    if (rawValue = "") {
-        ctrl.Value := FormatSettingValue(oldValue, isInteger, decimals)
-        MsgBox("이 칸은 비울 수 없습니다.", "잘못된 값")
-        return
-    }
-
-    if !RegExMatch(rawValue, "^-?(?:\d+|\d*\.\d+)$") {
-        ctrl.Value := FormatSettingValue(oldValue, isInteger, decimals)
-        MsgBox("유효한 숫자를 입력하세요.", "잘못된 값")
-        return
-    }
-
-    numericValue := rawValue + 0
-
-    if (isInteger)
-        numericValue := Round(numericValue)
-
-    if (numericValue < minValue || numericValue > maxValue) {
-        ctrl.Value := FormatSettingValue(oldValue, isInteger, decimals)
-        MsgBox("값은 " minValue " ~ " maxValue " 사이여야 합니다.", "범위 오류")
-        return
-    }
-
-    MAIN[key] := numericValue
-    SETTINGS["main"][key] := numericValue
-
-    ctrl.Value := FormatSettingValue(numericValue, isInteger, decimals)
-
-    if (key = "update_rate")
-        SetTimer(MacroLoop, MAIN["update_rate"])
-
-    SaveSettingsFile()
-}
-
 ListConfigs() {
     configs := []
 

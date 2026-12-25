@@ -1,0 +1,382 @@
+20 setup rod=Crowbar | bait=Instant Catcher | weather=Foggy | matched=Exalted | rodHUD=35 | baitHUD=-15 | fish=? | R=unknown
+24 idle state=3 progress=
+36 idle appear id=1 rod parent=0 kind=Tool role=_ parts=1 attachments=2 mesh/tex= particles=3 capped=0
+36 idle appear id=2 rod parent=1 kind=Model role=_ parts=2 attachments=0 mesh/tex=1/?|2/? particles= capped=0
+36 idle appear id=3 scene parent=0 kind=Model role=model parts=9 attachments=0 mesh/tex= particles= capped=0
+36 idle height id=1 relative_y=1.4
+36 idle height id=2 relative_y=2.7
+46 idle + rod nodes=38 labels=0 strings=1 refs=1 limited=0 _.Attachment=2 _.MeshPart=2 _.Model=1 _.ObjectValue=1 _.Part=1 _.StringValue=1 bite.BoolValue=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+46 idle + rod/value/bite=0 x1
+46 idle + rod/value/casted=0 x1
+46 idle + rod/value/lure=0.0 x1
+46 idle + rod/value/power=0.0 x1
+46 idle + rod/value/state=3 x1
+46 idle + rod/value/time=0.0 x1
+46 idle checked=7 progress=
+3047 idle checked=7 progress=
+6049 idle checked=7 progress=
+8769 idle height id=1 relative_y=1.8
+8769 idle height id=2 relative_y=0.9
+8946 prehook state=4 progress=
+8960 prehook change id=1 rod parent=0 kind=Tool role=_ parts=2 attachments=7 mesh/tex=4/? particles=15|15|16|17|3|? capped=0
+8960 prehook appear id=4 rod parent=1 kind=Model role=_ parts=7 attachments=2 mesh/tex=5/6|7/6|8/6|9/6 particles=10|11|12|12|13|13|14|14 capped=0
+8960 prehook height id=2 relative_y=3.3
+8960 prehook height id=4 relative_y=1.8
+8972 prehook + rod nodes=86 labels=0 strings=1 refs=1 limited=0 _.Attachment=9 _.Beam=1 _.MeshPart=6 _.Model=2 _.ObjectValue=1 _.Part=4 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+8972 prehook + rod/value/state=4 x1
+8972 prehook - rod nodes=38 labels=0 strings=1 refs=1 limited=0 _.Attachment=2 _.MeshPart=2 _.Model=1 _.ObjectValue=1 _.Part=1 _.StringValue=1 bite.BoolValue=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+8972 prehook - rod/value/state=3
+8972 prehook checked=7 progress=
+9067 prehook height id=1 relative_y=0.2
+9067 prehook height id=2 relative_y=1.3
+9086 prehook state=5 progress=
+9100 prehook appear id=5 rod parent=1 kind=Model role=_ parts=1 attachments=3 mesh/tex= particles= capped=0
+9101 prehook appear id=6 rod parent=5 kind=Model role=model parts=9 attachments=0 mesh/tex=18/?|18/?|18/?|18/?|18/?|18/? particles= capped=0
+9101 prehook height id=2 relative_y=1.0
+9101 prehook height id=4 relative_y=1.4
+9101 prehook height id=5 relative_y=1.1
+9101 prehook height id=6 relative_y=1.0
+9113 prehook + rod nodes=115 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+9113 prehook + rod/value/state=5 x1
+9113 prehook - rod nodes=86 labels=0 strings=1 refs=1 limited=0 _.Attachment=9 _.Beam=1 _.MeshPart=6 _.Model=2 _.ObjectValue=1 _.Part=4 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+9113 prehook - rod/value/state=4
+9113 prehook checked=7 progress=
+9210 prehook height id=1 relative_y=-0.0
+9210 prehook height id=2 relative_y=0.0
+9210 prehook height id=4 relative_y=2.5
+9210 prehook height id=5 relative_y=2.2
+9210 prehook height id=6 relative_y=2.1
+9318 prehook height id=2 relative_y=0.4
+9318 prehook height id=4 relative_y=1.3
+9318 prehook height id=5 relative_y=1.0
+9318 prehook height id=6 relative_y=0.9
+9427 prehook height id=1 relative_y=0.2
+9427 prehook height id=2 relative_y=0.8
+9427 prehook height id=4 relative_y=-1.9
+9427 prehook height id=5 relative_y=-2.2
+9427 prehook height id=6 relative_y=-2.2
+9538 prehook height id=4 relative_y=-7.3
+9538 prehook height id=5 relative_y=-7.6
+9539 prehook height id=6 relative_y=-7.7
+9570 prehook state=7 progress=
+9585 prehook appear id=7 active parent=0 kind=Model role=_ species=Flounder parts=4 attachments=2 mesh/tex= particles=19|20|21|22|23 capped=0
+9585 prehook appear id=8 active parent=7 kind=Model role=fish parts=0 attachments=0 mesh/tex= particles= capped=0
+9586 prehook height id=7 relative_y=-8.5
+9603 prehook + reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+9604 prehook + reel/text/progressspeed pct=+40 x1
+9604 prehook + reel/text/trueprogressspeed pct=+5 x1
+9604 prehook + rod nodes=116 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+9604 prehook + rod/value/state=7 x1
+9604 prehook - rod nodes=115 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+9604 prehook - rod/value/state=5
+9604 prehook checked=10 progress=
+9620 reeling first_frame width=0.45000
+9620 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=0.086
+9636 reeling height id=4 relative_y=-6.9
+9636 reeling height id=5 relative_y=-7.3
+9636 reeling height id=6 relative_y=-7.3
+9656 reeling checked=10 progress=0.086
+9713 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=0.736
+9744 reeling height id=1 relative_y=0.4
+9744 reeling height id=2 relative_y=1.1
+9806 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=1.585
+9853 reeling height id=1 relative_y=0.2
+9901 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=2.892
+9994 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=4.311
+10087 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=5.546
+10196 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=7.216
+10305 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=8.613
+10414 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=10.119
+10508 reeling height id=1 relative_y=0.4
+10508 reeling height id=2 relative_y=1.4
+10525 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=11.513
+10619 reeling height id=2 relative_y=1.6
+10636 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=12.576
+10653 reeling + reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+10653 reeling + reel/image/_=sprite1 x1
+10653 reeling + reel/image/_=sprite2 x1
+10654 reeling + rod nodes=115 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+10654 reeling - reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+10654 reeling - rod nodes=116 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+10654 reeling checked=12 progress=12.576
+10744 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=13.685
+10837 reeling height id=2 relative_y=1.9
+10854 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=14.526
+10962 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=15.370
+11071 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=16.096
+11182 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=16.658
+11290 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=17.203
+11398 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=17.612
+11508 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=18.012
+11618 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=18.303
+11667 reeling + reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+11667 reeling + rod nodes=114 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+11667 reeling - reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+11667 reeling - rod nodes=115 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+11667 reeling checked=12 progress=18.391
+11728 reeling frame fish=0.5000000 bar=0.5000000 width=0.450000 pct=18.597
+11791 reeling state=8 progress=18.707
+11823 reeling + reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+11824 reeling + rod/value/state=8 x1
+11824 reeling - reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+11824 reeling - rod/value/state=7
+11824 reeling checked=12 progress=18.707
+11838 reeling frame fish=0.5000000 bar=0.5000865 width=0.450000 pct=19.238
+11932 reeling frame fish=0.5000000 bar=0.5031868 width=0.450000 pct=20.969
+12041 reeling frame fish=0.5000000 bar=0.5127942 width=0.450000 pct=23.083
+12151 reeling frame fish=0.5000000 bar=0.5191101 width=0.450000 pct=24.834
+12259 reeling frame fish=0.4883815 bar=0.5118696 width=0.450000 pct=26.902
+12369 reeling frame fish=0.4564889 bar=0.4922372 width=0.450000 pct=35.206
+12478 reeling frame fish=0.4211392 bar=0.4506065 width=0.450000 pct=35.291
+12589 reeling frame fish=0.3940212 bar=0.4007182 width=0.450000 pct=36.268
+12699 reeling frame fish=0.3652518 bar=0.3267469 width=0.450000 pct=38.286
+12807 reeling frame fish=0.3426040 bar=0.2505307 width=0.450000 pct=48.730
+12829 reeling + reel nodes=102 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+12829 reeling - reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+12829 reeling checked=12 progress=48.730
+12932 reeling frame fish=0.3149445 bar=0.2682590 width=0.450000 pct=48.788
+13024 reeling frame fish=0.2994568 bar=0.3100009 width=0.450000 pct=49.197
+13136 reeling frame fish=0.2796322 bar=0.3788681 width=0.450000 pct=51.033
+13243 reeling frame fish=0.2611321 bar=0.4637128 width=0.450000 pct=53.903
+13354 reeling frame fish=0.2471730 bar=0.5443408 width=0.450000 pct=55.344
+13463 reeling frame fish=0.2323610 bar=0.6492005 width=0.450000 pct=54.743
+13572 reeling frame fish=0.2206255 bar=0.7492862 width=0.450000 pct=53.484
+13682 reeling frame fish=0.2079966 bar=0.7338389 width=0.450000 pct=67.930
+13792 reeling frame fish=0.1968999 bar=0.6915105 width=0.450000 pct=67.636
+13824 reeling + reel nodes=105 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+13824 reeling - reel nodes=102 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+13824 reeling checked=12 progress=67.515
+13900 reeling frame fish=0.1880656 bar=0.6716499 width=0.450000 pct=66.615
+14009 reeling frame fish=0.1789449 bar=0.6707342 width=0.450000 pct=64.724
+14118 reeling frame fish=0.1716191 bar=0.6893587 width=0.450000 pct=63.084
+14227 reeling frame fish=0.1640791 bar=0.7315074 width=0.450000 pct=61.503
+14335 reeling frame fish=0.1582613 bar=0.7750000 width=0.450000 pct=60.254
+14446 reeling frame fish=0.1519086 bar=0.7514648 width=0.450000 pct=58.856
+14554 reeling frame fish=0.1471572 bar=0.7485835 width=0.450000 pct=57.643
+14663 reeling frame fish=0.1419988 bar=0.7661480 width=0.450000 pct=56.253
+14772 reeling frame fish=0.1606404 bar=0.7688967 width=0.450000 pct=54.870
+14837 reeling + reel nodes=97 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+14837 reeling - reel nodes=105 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+14837 reeling checked=12 progress=54.459
+14881 reeling frame fish=0.1827052 bar=0.7725697 width=0.450000 pct=53.668
+14993 reeling frame fish=0.2058899 bar=0.7747639 width=0.450000 pct=52.248
+15103 reeling frame fish=0.2260959 bar=0.7750000 width=0.450000 pct=51.030
+15210 reeling frame fish=0.2428250 bar=0.7750000 width=0.450000 pct=49.793
+15321 reeling frame fish=0.2607421 bar=0.7750000 width=0.450000 pct=48.454
+15431 reeling frame fish=0.2770411 bar=0.7750000 width=0.450000 pct=47.042
+15539 reeling frame fish=0.2899211 bar=0.7750000 width=0.450000 pct=45.827
+15650 reeling frame fish=0.3036975 bar=0.7750000 width=0.450000 pct=44.436
+15761 reeling frame fish=0.3161650 bar=0.7750000 width=0.450000 pct=43.046
+15841 reeling + reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+15841 reeling - reel nodes=97 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+15842 reeling checked=12 progress=42.451
+15854 reeling frame fish=0.3244716 bar=0.7750000 width=0.450000 pct=42.057
+15947 reeling frame fish=0.3331717 bar=0.7744962 width=0.450000 pct=40.836
+16040 reeling frame fish=0.3401083 bar=0.7705069 width=0.450000 pct=39.644
+16133 reeling frame fish=0.3477658 bar=0.7573563 width=0.450000 pct=38.645
+16226 reeling frame fish=0.3547185 bar=0.7327928 width=0.450000 pct=37.437
+16320 reeling frame fish=0.3600898 bar=0.7023848 width=0.450000 pct=36.446
+16429 reeling frame fish=0.3668949 bar=0.6451383 width=0.450000 pct=35.047
+16539 reeling frame fish=0.3722490 bar=0.5827039 width=0.450000 pct=34.062
+16649 reeling frame fish=0.3778844 bar=0.5138692 width=0.450000 pct=34.878
+16758 reeling frame fish=0.3820908 bar=0.4699070 width=0.450000 pct=36.766
+16867 reeling + reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+16867 reeling - reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+16867 reeling checked=12 progress=37.925
+16881 reeling frame fish=0.3872664 bar=0.4354577 width=0.450000 pct=38.763
+17004 reeling frame fish=0.3912903 bar=0.4321806 width=0.450000 pct=40.852
+17114 reeling frame fish=0.3948962 bar=0.4521948 width=0.450000 pct=42.883
+17209 reeling frame fish=0.3976719 bar=0.4696931 width=0.450000 pct=44.630
+17319 reeling frame fish=0.4001776 bar=0.4781135 width=0.450000 pct=46.388
+17428 reeling frame fish=0.4027522 bar=0.4875297 width=0.450000 pct=48.477
+17521 reeling frame fish=0.4044595 bar=0.5006123 width=0.450000 pct=49.941
+17615 reeling frame fish=0.3835442 bar=0.5254389 width=0.450000 pct=51.727
+17724 reeling frame fish=0.3549242 bar=0.5710503 width=0.450000 pct=53.753
+17818 reeling frame fish=0.3365064 bar=0.6132861 width=0.450000 pct=54.564
+17882 reeling + reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+17882 reeling - reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+17882 reeling checked=12 progress=54.519
+17927 reeling frame fish=0.3125263 bar=0.6745119 width=0.450000 pct=53.940
+18010 reeling frame fish=0.2966750 bar=0.7103275 width=0.450000 pct=53.041
+18097 reeling frame fish=0.2820621 bar=0.7362955 width=0.450000 pct=52.071
+18207 reeling frame fish=0.2656995 bar=0.7665787 width=0.450000 pct=50.672
+18317 reeling frame fish=0.2483057 bar=0.7637801 width=0.450000 pct=49.479
+18412 reeling frame fish=0.2343817 bar=0.7600151 width=0.450000 pct=48.253
+18519 reeling frame fish=0.2219909 bar=0.7692329 width=0.450000 pct=47.068
+18629 reeling frame fish=0.2086476 bar=0.7725187 width=0.450000 pct=45.663
+18738 reeling frame fish=0.1978979 bar=0.7750000 width=0.450000 pct=44.481
+18848 reeling frame fish=0.1869198 bar=0.7750000 width=0.450000 pct=43.055
+18911 reeling + reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+18911 reeling - reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+18911 reeling checked=12 progress=42.669
+18940 reeling frame fish=0.1781159 bar=0.7750000 width=0.450000 pct=41.870
+19051 reeling frame fish=0.1702525 bar=0.7750000 width=0.450000 pct=40.658
+19159 reeling frame fish=0.1615546 bar=0.7750000 width=0.450000 pct=39.266
+19268 reeling frame fish=0.1550214 bar=0.7750000 width=0.450000 pct=38.064
+19393 reeling frame fish=0.1469800 bar=0.7744306 width=0.450000 pct=36.460
+19518 reeling frame fish=0.1406786 bar=0.7669401 width=0.450000 pct=35.062
+19628 reeling frame fish=0.1350671 bar=0.7462031 width=0.450000 pct=33.660
+19738 reeling frame fish=0.1306074 bar=0.7146533 width=0.450000 pct=32.471
+19849 reeling frame fish=0.1259244 bar=0.6616798 width=0.450000 pct=31.055
+19907 reeling checked=12 progress=30.633
+19973 reeling frame fish=0.1217135 bar=0.5914309 width=0.450000 pct=29.663
+20082 reeling frame fish=0.1331515 bar=0.5057233 width=0.450000 pct=28.266
+20179 reeling frame fish=0.1443134 bar=0.4200945 width=0.450000 pct=27.062
+20270 reeling frame fish=0.1527484 bar=0.3471468 width=0.450000 pct=26.486
+20364 reeling frame fish=0.1625842 bar=0.2640590 width=0.450000 pct=27.321
+20457 reeling frame fish=0.1700982 bar=0.2310872 width=0.450000 pct=28.609
+20566 reeling frame fish=0.1799599 bar=0.2861938 width=0.450000 pct=30.620
+20675 reeling frame fish=0.1890892 bar=0.3630069 width=0.450000 pct=32.685
+20785 reeling frame fish=0.1961814 bar=0.4420071 width=0.450000 pct=34.212
+20893 reeling frame fish=0.2036826 bar=0.5463360 width=0.450000 pct=34.026
+20911 reeling checked=12 progress=34.026
+21002 reeling frame fish=0.2098517 bar=0.6501957 width=0.450000 pct=33.016
+21097 reeling frame fish=0.2152103 bar=0.7552777 width=0.450000 pct=31.890
+21207 reeling frame fish=0.2212647 bar=0.7302021 width=0.450000 pct=30.483
+21316 reeling frame fish=0.2259319 bar=0.6771834 width=0.450000 pct=29.262
+21425 reeling frame fish=0.2303346 bar=0.6179524 width=0.450000 pct=28.088
+21517 reeling frame fish=0.2342844 bar=0.5533101 width=0.450000 pct=26.881
+21627 reeling frame fish=0.2385456 bar=0.4668919 width=0.450000 pct=25.560
+21734 reeling frame fish=0.2419284 bar=0.3824795 width=0.450000 pct=25.915
+21845 reeling frame fish=0.2454211 bar=0.2769841 width=0.450000 pct=27.620
+21923 reeling + reel nodes=95 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+21924 reeling - reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+21924 reeling checked=12 progress=28.716
+21938 reeling frame fish=0.2477612 bar=0.2330263 width=0.450000 pct=29.030
+22032 reeling frame fish=0.2504018 bar=0.2872109 width=0.450000 pct=30.763
+22126 reeling frame fish=0.2527386 bar=0.3487948 width=0.450000 pct=32.538
+22219 reeling frame fish=0.2545467 bar=0.4076704 width=0.450000 pct=34.016
+22312 reeling frame fish=0.2565804 bar=0.4884348 width=0.450000 pct=35.692
+22407 reeling frame fish=0.2459211 bar=0.5618762 width=0.450000 pct=35.988
+22515 reeling frame fish=0.2320339 bar=0.6761181 width=0.450000 pct=35.059
+22626 reeling frame fish=0.2198021 bar=0.7662026 width=0.450000 pct=33.734
+22734 reeling frame fish=0.2100150 bar=0.7135777 width=0.450000 pct=32.532
+22841 reeling frame fish=0.2012304 bar=0.6583105 width=0.450000 pct=31.134
+22952 reeling + reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+22953 reeling - reel nodes=95 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+22953 reeling checked=12 progress=30.352
+22965 reeling frame fish=0.1904384 bar=0.5727934 width=0.450000 pct=29.740
+23059 reeling frame fish=0.1830806 bar=0.4986497 width=0.450000 pct=28.538
+23167 reeling frame fish=0.1765138 bar=0.4182238 width=0.450000 pct=27.353
+23277 reeling frame fish=0.1693183 bar=0.3108763 width=0.450000 pct=27.619
+23385 reeling frame fish=0.1638019 bar=0.2250000 width=0.450000 pct=29.055
+23495 reeling frame fish=0.1579950 bar=0.2861188 width=0.450000 pct=31.013
+23607 reeling frame fish=0.1533735 bar=0.3484026 width=0.450000 pct=33.080
+23718 reeling frame fish=0.1484723 bar=0.4324564 width=0.450000 pct=33.890
+23829 reeling frame fish=0.1440285 bar=0.5292488 width=0.450000 pct=33.093
+23937 reeling frame fish=0.1406129 bar=0.6201516 width=0.450000 pct=31.958
+23954 reeling + reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+23954 reeling - reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+23954 reeling checked=12 progress=31.958
+24046 reeling frame fish=0.1369599 bar=0.7366961 width=0.450000 pct=30.614
+24156 reeling frame fish=0.1341035 bar=0.7494801 width=0.450000 pct=29.202
+24265 reeling frame fish=0.1310370 bar=0.6890456 width=0.450000 pct=28.005
+24375 reeling frame fish=0.1286774 bar=0.6327521 width=0.450000 pct=26.585
+24483 reeling frame fish=0.1261503 bar=0.5573081 width=0.450000 pct=25.410
+24592 reeling frame fish=0.1238425 bar=0.4693841 width=0.450000 pct=23.989
+24700 reeling frame fish=0.1220975 bar=0.3872745 width=0.450000 pct=22.789
+24811 reeling frame fish=0.1202132 bar=0.2797098 width=0.450000 pct=22.334
+24920 reeling frame fish=0.1187028 bar=0.2424364 width=0.450000 pct=23.505
+24972 reeling + reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+24972 reeling - reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+24972 reeling checked=12 progress=24.061
+25031 reeling frame fish=0.1171818 bar=0.3051662 width=0.450000 pct=25.489
+25139 reeling frame fish=0.1159281 bar=0.3715352 width=0.450000 pct=26.877
+25247 reeling frame fish=0.1166135 bar=0.4576458 width=0.450000 pct=26.429
+25357 reeling frame fish=0.1219405 bar=0.5584804 width=0.450000 pct=25.178
+25465 reeling frame fish=0.1261030 bar=0.6536194 width=0.450000 pct=23.991
+25573 reeling frame fish=0.1304477 bar=0.7710724 width=0.450000 pct=22.628
+25681 reeling frame fish=0.1340160 bar=0.7321629 width=0.450000 pct=21.407
+25791 reeling frame fish=0.1371912 bar=0.6900100 width=0.450000 pct=19.984
+25901 reeling frame fish=0.1406220 bar=0.6361789 width=0.450000 pct=18.820
+25981 reeling + reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+25981 reeling - reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+25981 reeling checked=12 progress=18.000
+25995 reeling frame fish=0.1433359 bar=0.5821504 width=0.450000 pct=17.615
+26089 reeling frame fish=0.1458023 bar=0.5204214 width=0.450000 pct=16.432
+26183 reeling frame fish=0.1477579 bar=0.4605281 width=0.450000 pct=15.418
+26274 reeling frame fish=0.1499074 bar=0.3810037 width=0.450000 pct=14.226
+26370 reeling frame fish=0.1515786 bar=0.3107008 width=0.450000 pct=14.184
+26463 reeling frame fish=0.1534306 bar=0.2343092 width=0.450000 pct=15.379
+26571 reeling frame fish=0.1551299 bar=0.2596988 width=0.450000 pct=17.013
+26680 reeling frame fish=0.1569213 bar=0.3243583 width=0.450000 pct=19.024
+26791 reeling frame fish=0.1585676 bar=0.4076853 width=0.450000 pct=20.913
+26919 reeling frame fish=0.1601091 bar=0.5106240 width=0.450000 pct=20.735
+26985 reeling + reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+26986 reeling - reel nodes=93 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+26986 reeling checked=12 progress=20.288
+27027 reeling frame fish=0.1614144 bar=0.6201397 width=0.450000 pct=19.565
+27106 reeling frame fish=0.1621112 bar=0.6883765 width=0.450000 pct=18.596
+27200 reeling frame fish=0.1630918 bar=0.7651679 width=0.450000 pct=17.606
+27294 reeling frame fish=0.1639972 bar=0.7109743 width=0.450000 pct=16.417
+27387 reeling frame fish=0.1646970 bar=0.6626435 width=0.450000 pct=15.367
+27482 reeling frame fish=0.1654557 bar=0.6000974 width=0.450000 pct=14.207
+27577 reeling frame fish=0.1653857 bar=0.5298078 width=0.450000 pct=13.015
+27687 reeling frame fish=0.1638197 bar=0.4501338 width=0.450000 pct=11.803
+27796 reeling frame fish=0.1621275 bar=0.3452189 width=0.450000 pct=10.817
+27907 reeling frame fish=0.1608755 bar=0.2570931 width=0.450000 pct=11.901
+27988 reeling + reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+27989 reeling - reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+27989 reeling checked=12 progress=12.707
+28018 reeling frame fish=0.1594966 bar=0.2559645 width=0.450000 pct=13.522
+28128 reeling frame fish=0.1582038 bar=0.3261099 width=0.450000 pct=15.580
+28239 reeling frame fish=0.1572103 bar=0.3981776 width=0.450000 pct=17.375
+28348 reeling frame fish=0.1561599 bar=0.4949509 width=0.450000 pct=17.314
+28457 reeling frame fish=0.1553131 bar=0.5910754 width=0.450000 pct=16.190
+28566 reeling frame fish=0.1544431 bar=0.7095840 width=0.450000 pct=15.042
+28657 reeling frame fish=0.1537623 bar=0.7571317 width=0.450000 pct=13.855
+28751 reeling frame fish=0.1532095 bar=0.7118652 width=0.450000 pct=12.854
+28842 reeling frame fish=0.1526287 bar=0.6572972 width=0.450000 pct=11.668
+28936 reeling frame fish=0.1521673 bar=0.6057496 width=0.450000 pct=10.643
+29000 reeling checked=12 progress=10.056
+29045 reeling frame fish=0.1515790 bar=0.5251186 width=0.450000 pct=9.238
+29153 reeling frame fish=0.1511273 bar=0.4483733 width=0.450000 pct=8.035
+29262 reeling frame fish=0.1506394 bar=0.3468398 width=0.450000 pct=7.065
+29371 reeling frame fish=0.1502485 bar=0.2492234 width=0.450000 pct=7.936
+29480 reeling frame fish=0.1498522 bar=0.2665165 width=0.450000 pct=9.748
+29587 reeling frame fish=0.1495380 bar=0.3258196 width=0.450000 pct=11.487
+29700 reeling frame fish=0.1492058 bar=0.4070246 width=0.450000 pct=13.133
+29808 reeling frame fish=0.1489030 bar=0.5024394 width=0.450000 pct=12.694
+29918 reeling frame fish=0.1486767 bar=0.5903464 width=0.450000 pct=11.651
+30027 reeling + reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+30027 reeling - reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+30027 reeling checked=12 progress=10.663
+30042 reeling frame fish=0.1483948 bar=0.7246226 width=0.450000 pct=10.088
+30135 reeling frame fish=0.1619591 bar=0.7571975 width=0.450000 pct=9.081
+30244 reeling frame fish=0.1924876 bar=0.6976144 width=0.450000 pct=7.677
+30352 reeling frame fish=0.2165618 bar=0.6419752 width=0.450000 pct=6.485
+30461 reeling frame fish=0.2426491 bar=0.5674692 width=0.450000 pct=5.044
+30570 reeling frame fish=0.2625910 bar=0.4969610 width=0.450000 pct=3.911
+30680 reeling frame fish=0.2846176 bar=0.4015460 width=0.450000 pct=4.144
+30789 reeling frame fish=0.3020606 bar=0.3152480 width=0.450000 pct=5.552
+30899 reeling frame fish=0.3203234 bar=0.2291168 width=0.450000 pct=7.580
+31008 reeling frame fish=0.3374326 bar=0.2670403 width=0.450000 pct=9.616
+31025 reeling + reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+31025 reeling - reel nodes=92 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+31025 reeling checked=12 progress=9.616
+31117 reeling frame fish=0.3506058 bar=0.3237555 width=0.450000 pct=11.392
+31226 reeling frame fish=0.3649270 bar=0.4081929 width=0.450000 pct=13.451
+31335 reeling frame fish=0.3761266 bar=0.4931316 width=0.450000 pct=15.213
+31444 reeling frame fish=0.3879899 bar=0.6039353 width=0.450000 pct=17.218
+31553 reeling frame fish=0.3973536 bar=0.7087806 width=0.450000 pct=18.023
+31633 reeling frame fish=0.4047368 bar=0.7663781 width=0.450000 pct=17.536
+31729 reeling frame fish=0.4127045 bar=0.7155074 width=0.450000 pct=16.487
+31821 reeling frame fish=0.4191072 bar=0.6710465 width=0.450000 pct=15.523
+31916 reeling frame fish=0.4259307 bar=0.6149435 width=0.450000 pct=14.979
+31995 reeling frame fish=0.4310648 bar=0.5643357 width=0.450000 pct=15.777
+32028 reeling + reel nodes=95 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+32028 reeling - reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+32028 reeling checked=12 progress=16.017
+32104 reeling frame fish=0.4370723 bar=0.5019334 width=0.450000 pct=17.361
+32214 reeling frame fish=0.4432892 bar=0.4448068 width=0.450000 pct=19.347
+32323 reeling frame fish=0.4480710 bar=0.4131484 width=0.450000 pct=21.442
+32402 reeling frame fish=0.4518352 bar=0.3999091 width=0.450000 pct=22.606
+32496 reeling frame fish=0.4559053 bar=0.4010465 width=0.450000 pct=24.368
+32591 reeling frame fish=0.4591112 bar=0.4162440 width=0.450000 pct=26.152
+32683 reeling frame fish=0.4418841 bar=0.4469281 width=0.450000 pct=27.612
+32777 reeling frame fish=0.4164506 bar=0.4733353 width=0.450000 pct=29.326
+32871 reeling frame fish=0.3963404 bar=0.4877072 width=0.450000 pct=30.853
+32982 reeling frame fish=0.3707410 bar=0.5012294 width=0.450000 pct=32.904
+33030 reeling checked=12 progress=33.498
+33092 reeling frame fish=0.3472776 bar=0.5186810 width=0.450000 pct=34.952
+33202 reeling frame fish=0.3294936 bar=0.5271329 width=0.450000 pct=36.694

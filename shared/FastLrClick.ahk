@@ -2,6 +2,8 @@
 ;  Hikari's Edited Fisch Macro — window-use (fast L/R click) helper
 ; ============================================================================
 #Requires AutoHotkey v2.0
+#Include HarpoonGun.ahk
+#Include HarpoonMouse.ahk
 
 ; Same behavior as tools/fast_lr_click.ahk, but in-process so F1 is not stolen
 ; by a child script (which was showing "연타 OFF" ToolTip over our UI tip).
@@ -205,38 +207,79 @@ IsHarpoonUseEnabled() {
     return MAIN.Has("harpoon_use_enabled") && MAIN["harpoon_use_enabled"]
 }
 
+SyncHarpoonLog(run) {
+    global APPDATA_DIR
+    if IsReelDebugLogEnabled() {
+        if !run.trace && !run.logError
+            run.SetLog(APPDATA_DIR "\harpoon-debug.log")
+    } else if run.trace || run.logError
+        run.SetLog()
+}
+
+CloseHarpoonLogOnExit(*) {
+    global Macro
+    if IsSet(Macro) && Macro && Macro.harpoon
+        Macro.harpoon.Stop("exit")
+}
+
 StartHarpoonMacro() {
     global Macro
-
-    if !IsHarpoonUseEnabled()
+    static hooked := false
+    if !IsHarpoonUseEnabled() || Macro.cycleEnabled
         return
+    if IsWindowUseClickerRunning()
+        StopWindowUseClicker()
 
-    StopWindowUseClicker()
-
-    Macro.cycleEnabled := true
+    if !hooked {
+        OnExit(CloseHarpoonLogOnExit)
+        hooked := true
+    }
+    Macro.harpoon := HarpoonGun(HarpoonMouse())
+    SyncHarpoonLog(Macro.harpoon)
     Macro.phase := "HARPOON"
+    Macro.cycleEnabled := true
     Macro.powerPercent := ""
     Macro.progressPercent := ""
     UpdateMacroStatus("작살총", "---", "---")
     try UpdateWindowHarpoonStatusUi()
-    catch {
-    }
 }
 
-StopHarpoonMacro(clearTip := true) {
+TickHarpoonMacro() {
     global Macro
-
-    if (IsSet(Macro) && Macro) {
-        Macro.cycleEnabled := false
-        if (Macro.phase = "HARPOON")
-            Macro.phase := "OFF"
-        Macro.powerPercent := ""
-        Macro.progressPercent := ""
+    run := Macro.harpoon
+    if !run || !IsHarpoonUseEnabled() || !run.input.Attached() {
+        StopHarpoonMacro(true, IsHarpoonUseEnabled() ? "detached" : "toggle")
+        return
     }
+    SyncHarpoonLog(run)
+    try run.Tick()
+    catch {
+        ; An unreadable frame is never permission to reuse the last button.
+        run.Clear("화면 확인 중")
+        run.nextRead := ReelClockMs() + HarpoonGun.idleMs
+    }
+    now := ReelClockMs()
+    if !run.Current() || now < run.nextUi
+        return
+    run.nextUi := now + 100
+    Macro.progressPercent := run.progress
+    UpdateMacroStatus("작살총", "---", run.PercentText())
+    try UpdateWindowHarpoonStatusUi()
+}
+
+StopHarpoonMacro(clearTip := true, reason := "stopped") {
+    global Macro
+    if !IsSet(Macro) || !Macro || Macro.phase != "HARPOON"
+        return
+    Macro.cycleEnabled := false
+    if Macro.harpoon
+        Macro.harpoon.Stop(reason)
+    Macro.harpoon := 0
+    Macro.phase := "OFF"
+    Macro.powerPercent := ""
+    Macro.progressPercent := ""
     try UpdateMacroStatus("OFF", "---", "---")
     try UpdateWindowHarpoonStatusUi()
-    catch {
-    }
-    if (clearTip)
+    if clearTip
         try StopMacroMouseTip()
 }

@@ -10,6 +10,7 @@
 #Include Components\PromoBanner.ahk
 #Include Dialogs\AddMutationDialog.ahk
 #Include Dialogs\ConfigDialogs.ahk
+#Include ..\shared\FishingRecorder.ahk
 
 GetGui() {
     global FULL_VER, UPSTREAM_VER, APP_NAME, RBLX_BASE, RBLX_PID, ENV, ROD, APPEARANCE, USERPREFS
@@ -61,7 +62,7 @@ GetGui() {
 
     MainTab.UseTab(1)
 
-    ; ---- Left: 상태 / 캐스팅 / 낚시 ----
+    ; ---- Left: 상태 ----
     mg.AddGroupBox("x10 y30 w425 h245 c" TextColor, "상태").SetFont("s9 bold")
 
     mg.AddText("x20 y48 w150 h20 c" TextColor, "장착 낚싯대").SetFont("s10")
@@ -106,222 +107,6 @@ GetGui() {
     global BuffStatusText := mg.AddText("x20 y206 w400 h36 c" TextColor, FormatActiveBuffsDisplay())
     BuffStatusText.SetFont("s9")
 
-    ; Keep the advanced controls alive so existing save/validation callbacks
-    ; retain their references when the window is hidden and reopened.
-    FishingSettingsGui := Gui("+Owner" mg.Hwnd " +AlwaysOnTop +Border", "고급 낚시 설정")
-    FishingSettingsGui.BackColor := "0x" BgColor
-    FishingSettingsGui.SetFont(, "Segoe UI")
-    FishingSettingsGui.OnEvent("Close", (*) => FishingSettingsGui.Hide())
-    FishingSettingsGui.OnEvent("Escape", (*) => FishingSettingsGui.Hide())
-
-    FishingSettingsGui.AddGroupBox("x10 y30 w425 h200 c" TextColor, "캐스팅").SetFont("s9 bold")
-
-    FishingSettingsGui.AddText("x20 y50 w100 h20 c" TextColor, "캐스트 모드").SetFont("s10")
-    CastMode := FishingSettingsGui.AddDDL("x305 y50 w110", ["퍼펙트", "숏", "사용자 지정"])
-    CastModeHelp := FishingSettingsGui.AddText("x210 y50 w50 h20 c" Accent, "설명")
-    CastModeHelp.SetFont("underline")
-    CastModeHelp.OnEvent("Click", (*) => InfoPopup.Show("캐스트 모드", "캐스트를 놓는 목표 파워입니다. 퍼펙트는 풀 캐스트용 고정 고임계값, 숏은 빠른 캐스트용 저임계값, 사용자 지정은 직접 설정한 캐스트 파워 임계값을 사용합니다."))
-
-    FishingSettingsGui.AddText("x20 y73 w150 h20 c" TextColor, "캐스트 파워 임계값").SetFont("s10")
-    CastPowerThreshold := FishingSettingsGui.AddEdit("x305 y73 w110 h20")
-    CastPowerThresholdHelp := FishingSettingsGui.AddText("x210 y73 w50 h20 c" Accent, "설명")
-    CastPowerThresholdHelp.SetFont("underline")
-    CastPowerThresholdHelp.OnEvent("Click", (*) => InfoPopup.Show("캐스트 파워 임계값", "사용자 지정 캐스트 모드에서만 사용합니다. 캐스트 파워가 이 퍼센트에 도달할 때까지 좌클릭을 유지한 뒤 뗍니다. 높을수록 멀리, 낮을수록 빨리 던집니다."))
-
-    FishingSettingsGui.AddText("x20 y96 w150 h20 c" TextColor, "캐스트 타임아웃").SetFont("s10")
-    CastTimeout := FishingSettingsGui.AddEdit("x305 y96 w110 h20")
-    CastTimeoutHelp := FishingSettingsGui.AddText("x210 y96 w50 h20 c" Accent, "설명")
-    CastTimeoutHelp.SetFont("underline")
-    CastTimeoutHelp.OnEvent("Click", (*) => InfoPopup.Show("캐스트 타임아웃", "캐스트 시도를 포기하기까지 기다리는 시간입니다. 0초 이상이며 소수점 단위로 설정할 수 있습니다. 캐스트 바 대기와 해제 후 낚시 UI 대기에도 쓰입니다. 타임아웃 시 '타임아웃 시 재캐스트' 설정에 따라 재시도하거나 멈춥니다."))
-
-    FishingSettingsGui.AddText("x20 y119 w150 h20 c" TextColor, "사이클 시작 딜레이").SetFont("s10")
-    PreCastDelay := FishingSettingsGui.AddEdit("x305 y119 w110 h20")
-    PreCastDelayHelp := FishingSettingsGui.AddText("x210 y119 w50 h20 c" Accent, "설명")
-    PreCastDelayHelp.SetFont("underline")
-    PreCastDelayHelp.OnEvent("Click", (*) => InfoPopup.Show("사이클 시작 딜레이", "각 사이클 시작 후 캐스트 전 추가 대기입니다. 예약된 자동 토템/아이템도 핫바를 만지기 전에 이만큼 기다립니다."))
-
-    FishingSettingsGui.AddText("x20 y142 w150 h20 c" TextColor, "캐스트 후 딜레이").SetFont("s10")
-    PostCastDelay := FishingSettingsGui.AddEdit("x305 y142 w110 h20")
-    PostCastDelayHelp := FishingSettingsGui.AddText("x210 y142 w50 h20 c" Accent, "설명")
-    PostCastDelayHelp.SetFont("underline")
-    PostCastDelayHelp.OnEvent("Click", (*) => InfoPopup.Show("캐스트 후 딜레이", "캐스트를 놓은 뒤 흔들기 단계까지 대기입니다. 캐스트 해제와 훅/흔들기 사이에 여유가 필요하면 올리세요."))
-
-    Border(FishingSettingsGui, 20, 167, 395, 1)
-
-    FishingSettingsGui.AddText("x40 y178 w140 h20 c" TextColor, "타임아웃 시 재캐스트").SetFont("s10")
-    CastOnTimeout := FishingSettingsGui.AddCheckbox("x20 y178 h20 w20")
-    SaveCastBtn := button(FishingSettingsGui, "저장", 305, 175, {w: 110, h: 23, bg: BgColor, fontSize: 10})
-
-    FishingSettingsGui.AddGroupBox("x10 y245 w425 h135 c" TextColor, "낚시").SetFont("s9 bold")
-
-    FishingSettingsGui.AddText("x20 y265 w140 h20 c" TextColor, "낚시 조작 딜레이").SetFont("s10")
-    FishingActionDelay := FishingSettingsGui.AddEdit("x305 y265 w110 h20")
-    FishingActionDelayHelp := FishingSettingsGui.AddText("x210 y265 w50 h20 c" Accent, "설명")
-    FishingActionDelayHelp.SetFont("underline")
-    FishingActionDelayHelp.OnEvent("Click", (*) => InfoPopup.Show("낚시 조작 딜레이", "물고기 바 밸런싱 중 좌클릭 누름/뗌 사이 최소 간격입니다. 입력이 씹히거나 추적이 불안정하면 올리세요."))
-
-    FishingSettingsGui.AddText("x20 y288 w140 h20 c" TextColor, "완료 임계값").SetFont("s10")
-    CompletionThreshold := FishingSettingsGui.AddEdit("x305 y288 w110 h20")
-    CompletionThresholdHelp := FishingSettingsGui.AddText("x210 y288 w50 h20 c" Accent, "설명")
-    CompletionThresholdHelp.SetFont("underline")
-    CompletionThresholdHelp.OnEvent("Click", (*) => InfoPopup.Show("완료 임계값", "낚시를 완료로 보고 낚시 단계를 끝내는 진행률(%)입니다. 게임이 시각적으로 먼저 가득 차면 100%보다 약간 낮게 두면 더 빨리 끝납니다."))
-
-    FishingSettingsGui.AddText("x20 y311 w140 h20 c" TextColor, "흔들기 간격").SetFont("s10")
-    ShakeInterval := FishingSettingsGui.AddEdit("x305 y311 w110 h20")
-    ShakeIntervalHelp := FishingSettingsGui.AddText("x210 y311 w50 h20 c" Accent, "설명")
-    ShakeIntervalHelp.SetFont("underline")
-    ShakeIntervalHelp.OnEvent("Click", (*) => InfoPopup.Show("흔들기 간격", "낚시 UI가 뜰 때까지 흔들기 단계에서 Enter를 보내는 간격입니다. 낮을수록 더 자주, 높을수록 덜 흔듭니다."))
-
-    SaveFishBtn := button(FishingSettingsGui, "저장", 305, 337, {w: 110, h: 23, bg: BgColor, fontSize: 10})
-
-    ; ---- Right: 조정 ----
-    FishingSettingsGui.AddGroupBox("x450 y30 w420 h425 c" TextColor, "조정").SetFont("s9 bold")
-
-    FishingSettingsGui.AddText("x465 y48 w60 h20 c" TextColor, "프리셋").SetFont("s10")
-    TuningPresetDdl := FishingSettingsGui.AddDDL("x530 y45 w200 h120", ["엄격", "느슨", "범용", "직접 설정"])
-    TuningPresetHelp := FishingSettingsGui.AddText("x740 y48 w50 h20 c" Accent, "설명")
-    TuningPresetHelp.SetFont("underline")
-    TuningPresetHelp.OnEvent("Click", (*) => InfoPopup.Show("조정 프리셋",
-        "엄격: 물고기가 극단적으로 빠르고 컨트롤이 낮은 낚싯대 (예: Trihard, Castbound).`n"
-        . "정확도·빠른 복귀·빠른 판단이 중심이고, 부족한 부분을 약간의 예측으로 보완합니다.`n`n"
-        . "느슨: 물고기는 극단적으로 빠르지만 컨트롤이 높은 낚싯대 (예: Onirifalx).`n"
-        . "빠른 판단과 예측을 중심으로 맞춥니다.`n`n"
-        . "범용: 기본 권장값.`n`n"
-        . "직접 설정: 아래 수치를 직접 수정합니다. 값을 바꾸면 자동으로 이 모드로 전환됩니다."))
-    savedPreset := MAIN.Has("tuning_preset") ? MAIN["tuning_preset"] : "general"
-    TuningPresetDdl.Choose(GetFishingTuningPresetIndex(savedPreset))
-
-    FishingSettingsGui.AddText("x465 y82 w160 h20 c" TextColor, "갱신 주기").SetFont("s10")
-    UpdateRateHelp := FishingSettingsGui.AddText("x620 y83 w50 h20 c" Accent, "설명")
-    UpdateRateHelp.SetFont("underline")
-    UpdateRateHelp.OnEvent("Click", (*) => InfoPopup.Show("갱신 주기", "매크로가 밸런싱 판단을 갱신하는 주기(밀리초)입니다. 낮을수록 반응이 빠르지만 클릭이 잦아질 수 있고, 높을수록 부드럽지만 반응이 느려질 수 있습니다."))
-    UpdateRate := FishingSettingsGui.AddEdit("x700 y82 w45 h20", MAIN["update_rate"])
-    FishingSettingsGui.AddText("x750 y82 w100 h20 c" TextColor, "1 - 35").SetFont("s9")
-
-    FishingSettingsGui.AddText("x465 y112 w160 h20 c" TextColor, "예측 강도").SetFont("s10")
-    PredictionStrengthHelp := FishingSettingsGui.AddText("x620 y113 w50 h20 c" Accent, "설명")
-    PredictionStrengthHelp.SetFont("underline")
-    PredictionStrengthHelp.OnEvent("Click", (*) => InfoPopup.Show("예측 강도", "플레이어 바의 움직임을 얼마나 앞서 예측할지 정합니다. 높을수록 더 앞서 보고 빨리 반응하고, 낮을수록 직접적이지만 빠른 변화에 뒤처질 수 있습니다."))
-    PredictionStrength := FishingSettingsGui.AddEdit("x700 y112 w45 h20", Format("{:.1f}", MAIN["prediction_strength"]))
-    FishingSettingsGui.AddText("x750 y112 w100 h20 c" TextColor, "1.0 - 20.0").SetFont("s9")
-
-    FishingSettingsGui.AddText("x465 y142 w160 h20 c" TextColor, "중립 듀티 사이클").SetFont("s10")
-    NDCycleHelp := FishingSettingsGui.AddText("x620 y143 w50 h20 c" Accent, "설명")
-    NDCycleHelp.SetFont("underline")
-    NDCycleHelp.OnEvent("Click", (*) => InfoPopup.Show("중립 듀티 사이클", "밸런싱 중 클릭 유지/해제 기본 비율입니다. 높을수록 유지를 더 자주 하고, 낮을수록 해제를 더 자주 합니다."))
-    NDCycle := FishingSettingsGui.AddEdit("x700 y142 w45 h20", Format("{:.1f}", MAIN["neutral_duty_cycle"]))
-    FishingSettingsGui.AddText("x750 y142 w100 h20 c" TextColor, "0.20 - 0.60").SetFont("s9")
-
-    FishingSettingsGui.AddText("x465 y172 w160 h20 c" TextColor, "근접 임계값").SetFont("s10")
-    CloseThresholdHelp := FishingSettingsGui.AddText("x620 y173 w50 h20 c" Accent, "설명")
-    CloseThresholdHelp.SetFont("underline")
-    CloseThresholdHelp.OnEvent("Click", (*) => InfoPopup.Show("근접 임계값", "물고기와 플레이어 바가 얼마나 가까워져야 미세 밸런싱으로 전환할지입니다. 낮을수록 더 맞춰야 하고, 높을수록 더 일찍 미세 조절을 시작합니다."))
-    CloseThreshold := FishingSettingsGui.AddEdit("x700 y172 w45 h20", Format("{:.2f}", MAIN["close_threshold"]))
-    FishingSettingsGui.AddText("x750 y172 w100 h20 c" TextColor, "0.01 - 0.10").SetFont("s9")
-
-    FishingSettingsGui.AddText("x465 y202 w160 h20 c" TextColor, "속도 감쇠").SetFont("s10")
-    VelocityDampingHelp := FishingSettingsGui.AddText("x620 y203 w50 h20 c" Accent, "설명")
-    VelocityDampingHelp.SetFont("underline")
-    VelocityDampingHelp.OnEvent("Click", (*) => InfoPopup.Show("속도 감쇠", "플레이어 바가 얼마나 빠르게 움직일 때 미세 밸런싱을 멈추고 강한 보정으로 돌아갈지입니다. 낮을수록 빨리 반응하고, 높을수록 더 오래 미세 조절을 유지합니다."))
-    VelocityDamping := FishingSettingsGui.AddEdit("x700 y202 w45 h20", MAIN["velocity_damping"])
-    FishingSettingsGui.AddText("x750 y202 w100 h20 c" TextColor, "10 - 60").SetFont("s9")
-
-    FishingSettingsGui.AddText("x465 y232 w160 h20 c" TextColor, "비례 게인").SetFont("s10")
-    ProportionalGainHelp := FishingSettingsGui.AddText("x620 y233 w50 h20 c" Accent, "설명")
-    ProportionalGainHelp.SetFont("underline")
-    ProportionalGainHelp.OnEvent("Click", (*) => InfoPopup.Show("비례 게인", "위치 오차에 얼마나 강하게 반응할지입니다. 높을수록 강하게 보정하고, 낮을수록 부드럽지만 더 쉽게 밀릴 수 있습니다."))
-    ProportionalGain := FishingSettingsGui.AddEdit("x700 y232 w45 h20", Format("{:.2f}", MAIN["proportional_gain"]))
-    FishingSettingsGui.AddText("x750 y232 w100 h20 c" TextColor, "0.10 - 1.50").SetFont("s9")
-
-    FishingSettingsGui.AddText("x465 y262 w160 h20 c" TextColor, "미분 게인").SetFont("s10")
-    DerivativeGainHelp := FishingSettingsGui.AddText("x620 y263 w50 h20 c" Accent, "설명")
-    DerivativeGainHelp.SetFont("underline")
-    DerivativeGainHelp.OnEvent("Click", (*) => InfoPopup.Show("미분 게인", "이동 속도에 얼마나 강하게 반응할지입니다. 높을수록 흔들림을 더 잡지만, 너무 높으면 조작이 튀게 느껴질 수 있습니다."))
-    DerivativeGain := FishingSettingsGui.AddEdit("x700 y262 w45 h20", Format("{:.2f}", MAIN["derivative_gain"]))
-    FishingSettingsGui.AddText("x750 y262 w100 h20 c" TextColor, "0.00 - 1.00").SetFont("s9")
-
-    FishingSettingsGui.AddText("x465 y292 w160 h20 c" TextColor, "가장자리 경계").SetFont("s10")
-    EdgeBoundaryHelp := FishingSettingsGui.AddText("x620 y293 w50 h20 c" Accent, "설명")
-    EdgeBoundaryHelp.SetFont("underline")
-    EdgeBoundaryHelp.OnEvent("Click", (*) => InfoPopup.Show("가장자리 경계", "바가 가장자리에 얼마나 가까워지면 밸런싱을 멈추고 복구로 전환할지입니다. 높을수록 안전하게, 낮을수록 가장자리에 더 가깝게 허용합니다."))
-    EdgeBoundary := FishingSettingsGui.AddEdit("x700 y292 w45 h20", Format("{:.2f}", MAIN["edge_boundary"]))
-    FishingSettingsGui.AddText("x750 y292 w100 h20 c" TextColor, "0.02 - 0.30").SetFont("s9")
-
-    TuningFieldCtrls := [
-        UpdateRate, PredictionStrength, NDCycle, CloseThreshold,
-        VelocityDamping, ProportionalGain, DerivativeGain, EdgeBoundary
-    ]
-
-    SetTuningFieldsEnabled(enabled) {
-        for ctrl in TuningFieldCtrls
-            ctrl.Enabled := enabled
-    }
-
-    SyncTuningFieldsFromMain() {
-        global MAIN
-        UpdateRate.Value := MAIN["update_rate"]
-        PredictionStrength.Value := Format("{:.1f}", MAIN["prediction_strength"])
-        NDCycle.Value := Format("{:.2f}", MAIN["neutral_duty_cycle"])
-        CloseThreshold.Value := Format("{:.2f}", MAIN["close_threshold"])
-        VelocityDamping.Value := MAIN["velocity_damping"]
-        ProportionalGain.Value := Format("{:.2f}", MAIN["proportional_gain"])
-        DerivativeGain.Value := Format("{:.2f}", MAIN["derivative_gain"])
-        EdgeBoundary.Value := Format("{:.2f}", MAIN["edge_boundary"])
-    }
-
-    ApplyTuningPreset(presetId, doSave := true) {
-        global MAIN, SETTINGS
-        presetId := StrLower(Trim(presetId))
-        MAIN["tuning_preset"] := presetId
-        SETTINGS["main"]["tuning_preset"] := presetId
-
-        if (presetId != "custom") {
-            values := GetFishingTuningPresetValues(presetId)
-            for key, value in values {
-                MAIN[key] := value
-                SETTINGS["main"][key] := value
-            }
-            SyncTuningFieldsFromMain()
-            SetTimer(MacroLoop, MAIN["update_rate"])
-            SetTuningFieldsEnabled(false)
-        } else {
-            SetTuningFieldsEnabled(true)
-        }
-
-        TuningPresetDdl.Choose(GetFishingTuningPresetIndex(presetId))
-        if (doSave)
-            SaveSettingsFile()
-    }
-
-    MarkTuningPresetCustom(*) {
-        global MAIN, SETTINGS
-        if ((MAIN.Has("tuning_preset") ? MAIN["tuning_preset"] : "") = "custom")
-            return
-        MAIN["tuning_preset"] := "custom"
-        SETTINGS["main"]["tuning_preset"] := "custom"
-        TuningPresetDdl.Choose(4)
-        SetTuningFieldsEnabled(true)
-        SaveSettingsFile()
-    }
-
-    OnTuningPresetChange(*) {
-        ApplyTuningPreset(GetFishingTuningPresetIdByIndex(TuningPresetDdl.Value), true)
-    }
-
-    TuningPresetDdl.OnEvent("Change", OnTuningPresetChange)
-
-    UpdateRate.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("update_rate", UpdateRate, 1, 35, true, 0), MarkTuningPresetCustom()))
-    PredictionStrength.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("prediction_strength", PredictionStrength, 1.0, 20.0, false, 1), MarkTuningPresetCustom()))
-    CloseThreshold.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("close_threshold", CloseThreshold, 0.01, 0.10, false, 2), MarkTuningPresetCustom()))
-    NDCycle.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("neutral_duty_cycle", NDCycle, 0.20, 0.60, false, 2), MarkTuningPresetCustom()))
-    VelocityDamping.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("velocity_damping", VelocityDamping, 10.0, 60.0, true, 0), MarkTuningPresetCustom()))
-    ProportionalGain.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("proportional_gain", ProportionalGain, 0.10, 1.50, false, 2), MarkTuningPresetCustom()))
-    DerivativeGain.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("derivative_gain", DerivativeGain, 0.00, 1.00, false, 2), MarkTuningPresetCustom()))
-    EdgeBoundary.OnEvent("LoseFocus", (*) => (ValidateAndSaveMain("edge_boundary", EdgeBoundary, 0.02, 0.30, false, 2), MarkTuningPresetCustom()))
-
-    ; Lock fields for named presets; don't rewrite saved numbers on every GUI open.
-    SetTuningFieldsEnabled(savedPreset = "custom")
-
     mg.AddGroupBox("x450 y30 w420 h135 c" TextColor, "자동 실행").SetFont("s9 bold")
 
     AutoTotemEnabled := mg.AddCheckbox("x465 y50 h20 w20")
@@ -343,9 +128,13 @@ GetGui() {
 
     mg.AddText("x465 y128 w280 h20 c" SubColor, "고정: 95% 이하 → 100% 이상까지").SetFont("s8")
 
-    AdvancedFishingBtn := mg.AddButton("x450 y185 w420 h36", "고급 낚시 설정")
-    AdvancedFishingBtn.OnEvent("Click", (*) => FishingSettingsGui.Show("w880 h475"))
-    mg.AddText("x465 y230 w390 h36 c" SubColor, "캐스팅 · 낚시 · 조정 설정을 변경합니다.").SetFont("s9")
+    global ReelGroup := mg.AddGroupBox("x450 y175 w420 h100 c" TextColor, "릴 상태")
+    ReelGroup.SetFont("s9 bold")
+    global ReelFishText := mg.AddText("x465 y196 w390 h38 +0x80 c" TextColor, "릴 자동 제어 · 감시 목표 1ms")
+    ReelFishText.SetFont("s10")
+    global ReelStatText := mg.AddText("x465 y239 w390 h24 c" SubColor, "낚시 중 어종과 Resilience를 표시합니다.")
+    ReelStatText.SetFont("s9")
+    AddTerminusControls(mg, TextColor, SubColor, Accent)
 
     ; lazy-tab controls (outer scope so nested assigns persist)
     AccessabilityHeader := unset
@@ -377,7 +166,12 @@ GetGui() {
     DarkModeToggle := unset
     DiffLogBtn := unset
     EnchantCustomEdit := unset
-    EnchantDumpBtn := unset
+    PlayerGuiDumpBtn := unset
+    FishingGuiDumpBtn := unset
+    DeepDumpBtn := unset
+    DeepDumpState := unset
+    ManualFishingLogCb := unset
+    recorder := FishingRecorder(RefreshRecordingPanel, RodState())
     FixRbxHelpBtn := unset
     FixRbxKey := unset
     GamepassAppraise := unset
@@ -396,7 +190,6 @@ GetGui() {
     HuntDetectNotify := unset
     HuntDetectSound := unset
     HuntDetectWebhook := unset
-    HuntDumpBtn := unset
     HuntList := unset
     HuntNotifyHelp := unset
     HuntRefreshBtn := unset
@@ -405,13 +198,10 @@ GetGui() {
     HuntWatchCountText := unset
     HuntWebhookHelp := unset
     LegalNotice := unset
-    MenuDumpBtn := unset
-    StellaDumpBtn := unset
     StellarwaveLogCb := unset
     StellarwaveLogOpenBtn := unset
     StellarwaveLogHelp := unset
     MinimizeOnMacroToggle := unset
-    NpcDumpBtn := unset
     OpenSettingsBtn := unset
     PublicServerEnabled := unset
     PublicServerHelp := unset
@@ -596,8 +386,8 @@ GetGui() {
                 SummaryFishCb := unset, SummarySuccessRateCb := unset, SummaryRodCb := unset
                 SummaryConfigCb := unset, SummaryTotemStateCb := unset, SummaryTotemPopsCb := unset
                 SummarySessionTimeCb := unset, SummaryCastTimeoutsCb := unset, AlertTotemFailedCb := unset
-                EnchantDumpBtn := unset, HuntDumpBtn := unset, NpcDumpBtn := unset, MenuDumpBtn := unset
-                StellaDumpBtn := unset
+                PlayerGuiDumpBtn := unset, FishingGuiDumpBtn := unset
+                DeepDumpBtn := unset, DeepDumpState := unset, ManualFishingLogCb := unset
                 StellarwaveLogCb := unset, StellarwaveLogOpenBtn := unset, StellarwaveLogHelp := unset
                 ReelDebugCb := unset, ReelDebugLogCb := unset, ReelDebugOpenBtn := unset, ReelDebugHelp := unset
                 AccessabilityHeader := unset
@@ -660,6 +450,25 @@ GetGui() {
         }
     }
 
+    RefreshRecordingPanel() {
+        if IsSet(ManualFishingLogCb) && ManualFishingLogCb.Value != !!recorder.manual
+            ManualFishingLogCb.Value := !!recorder.manual
+        if IsSet(DeepDumpBtn) {
+            label := recorder.deep ? "딥 덤프 중지" : "딥 덤프"
+            if DeepDumpBtn.Text != label
+                DeepDumpBtn.Text := label
+        }
+        if IsSet(DeepDumpState) && DeepDumpState.Text != (status := recorder.Status())
+            DeepDumpState.Text := status
+    }
+
+    ToggleManualFishingLog(ctrl, *) {
+        global USERPREFS, SETTINGS
+        recorder.SetManual(ctrl.Value)
+        SETTINGS["user"]["manual_fishing_log"] := USERPREFS["manual_fishing_log"] := recorder.manual ? 1 : 0
+        SaveSettingsFile()
+    }
+
     LazyBuildTab(idx) {
         global g_TabCtrls
         existing := SnapshotGuiHwnds()
@@ -685,9 +494,16 @@ GetGui() {
                 mg.AddText("x45 y276 w120 h20 c" TextColor, "작살총 사용").SetFont("s10")
                 HarpoonUseHelp := mg.AddText("x170 y276 w40 h20 c" Accent, "설명")
                 HarpoonUseHelp.SetFont("underline")
-                HarpoonUseHelp.OnEvent("Click", (*) => InfoPopup.Show("작살총", "작살총을 든 상태에서 이 탭의 토글을 켜고 매크로 시작(기본 F1)을 누르면 작살총 매크로가 실행됩니다.`n같은 키로 다시 누르면 멈춥니다.`n(창 사용과 동시에 켤 수 없습니다.)"))
-                mg.AddText("x20 y310 w820 h40 c" SubColor, "핫바에 작살총을 장착한 뒤 시작하세요.").SetFont("s9")
-                global HarpoonStatusText := mg.AddText("x20 y365 w820 h50 c" TextColor, "상태: 대기.`n토글을 켠 뒤 이 탭에서 F1로 시작하세요.")
+                HarpoonUseHelp.OnEvent("Click", (*) => InfoPopup.ShowLog("작살총",
+                    "작살총 사용을 체크하고 게임에서 F1을 누르세요.`n"
+                    . "직접 조준해 발사하면 일반 PULL을 감지한 즉시 누르고 " HarpoonGun.holdMs "ms 뒤에 놓습니다.`n"
+                    . "클릭 직전 버튼 안에서 커서를 작게 움직여 중심으로 돌려놓습니다.`n"
+                    . "같은 버튼은 연속 입력이 필요한 장비에서만 추가로 누릅니다.`n"
+                    . "DARK PULL이 보이면 우선 연타합니다. 미니게임이 끝나면 다음 발사를 기다립니다.`n"
+                    . "설정에서 파일 로그를 켜면 harpoon-debug.log에 버튼 위치, 클릭 시각, 진행률 변화를 기록합니다.`n"
+                    . "다른 창에서는 클릭하지 않습니다. 같은 단축키로 중지하세요."))
+                mg.AddText("x20 y310 w820 h40 c" SubColor, "직접 조준해 발사하세요. 미니게임에서 PULL을 자동으로 누르고, 끝나면 다음 발사를 기다립니다.").SetFont("s9")
+                global HarpoonStatusText := mg.AddText("x20 y365 w820 h50 c" TextColor, "")
                 HarpoonStatusText.SetFont("s9")
                 HarpoonUseEnabled.OnEvent("Click", PersistHarpoonUseEnabled)
                 UpdateWindowHarpoonStatusUi()
@@ -999,13 +815,18 @@ GetGui() {
                 HuntRefreshBtn := mg.AddText("x20 y445 w100 h18 c" Accent, "지금 검사")
                 HuntRefreshBtn.SetFont("s9 underline")
                 HuntRefreshBtn.OnEvent("Click", RefreshHuntDetectNow)
+                HuntDumpAllBtn := mg.AddText("x150 y445 w240 h18 c" Accent, "전체 덤프 (zones/fishing 포함)")
+                HuntDumpAllBtn.SetFont("s9 underline")
+                HuntDumpAllBtn.OnEvent("Click", DumpAllHuntObjects)
 
                 mg.AddGroupBox("x450 y25 w420 h500 c" TextColor, "감지된 헌트").SetFont("s9 bold")
                 HuntActiveHelp := mg.AddText("x465 y48 w40 h16 c" Accent, "설명")
                 HuntActiveHelp.SetFont("underline")
                 HuntActiveHelp.OnEvent("Click", (*) => InfoPopup.Show("감지된 헌트", "서버 상단 배너 문구를 읽어 지금 떠 있는 헌트를 표시합니다.`n형식: [월.일 시:분] (헌트 이름)`n`n불완전한 기능입니다. 배너가 짧게 뜨거나 문구가 바뀌면 놓치거나, 잡은 뒤에도 잠시 남을 수 있습니다. 참고용으로만 쓰세요."))
-                global HuntStatusText := mg.AddEdit("x465 y70 w390 h435 ReadOnly", FormatActiveHuntsDisplay())
-                HuntStatusText.SetFont("s8")
+                mg.AddText("x515 y48 w340 h18 c" SubColor, "전체 표시 · 2.5초마다 자동 갱신").SetFont("s8")
+                global HuntStatusText := mg.AddEdit("x465 y75 w390 h430 ReadOnly +VScroll", FormatActiveHuntsDisplay())
+                HuntStatusText.SetFont("s9")
+                SetTimer(HuntDetectWatcher, -1)
 
             case 7:
                 mg.AddGroupBox("x10 y25 w860 h220 c" TextColor, "기타").SetFont("s9 bold")
@@ -1118,26 +939,25 @@ GetGui() {
                 TelemetryToggle.OnEvent("Click", (ctrl, *) => SetTelemetryEnabled(ctrl.Value))
 
                 mg.AddGroupBox("x10 y320 w860 h155 c" TextColor, "개발자 옵션").SetFont("s9 bold")
-                mg.AddText("x20 y342 w820 h18 c" SubColor, "디버그용 GUI 덤프 / 낚시 PID 오버레이 / StellaWave 로그입니다.").SetFont("s8")
-                EnchantDumpBtn := mg.AddText("x20 y370 w120 h18 c" Accent, "인챈트 GUI 덤프")
-                EnchantDumpBtn.SetFont("s9 underline")
-                EnchantDumpBtn.OnEvent("Click", DumpEnchantGuiDebug)
-                HuntDumpBtn := mg.AddText("x150 y370 w110 h18 c" Accent, "헌트 GUI 덤프")
-                HuntDumpBtn.SetFont("s9 underline")
-                HuntDumpBtn.OnEvent("Click", DumpHuntGuiDebug)
-                NpcDumpBtn := mg.AddText("x270 y370 w120 h18 c" Accent, "NPC 대화 덤프")
-                NpcDumpBtn.SetFont("s9 underline")
-                NpcDumpBtn.OnEvent("Click", DumpNpcDialogueDebug)
-                MenuDumpBtn := mg.AddText("x400 y370 w130 h18 c" Accent, "설정/메뉴 창 덤프")
-                MenuDumpBtn.SetFont("s9 underline")
-                MenuDumpBtn.OnEvent("Click", DumpGameMenuGuiDebug)
-                StellaDumpBtn := mg.AddText("x540 y370 w150 h18 c" Accent, "StellaWave 덤프")
-                StellaDumpBtn.SetFont("s9 underline")
-                StellaDumpBtn.OnEvent("Click", DumpStellaWaveMelodyDebug)
-                HalibutDumpBtn := mg.AddText("x700 y370 w140 h18 c" Accent, "Halibut 덤프")
-                HalibutDumpBtn.SetFont("s9 underline")
-                HalibutDumpBtn.OnEvent("Click", DumpHalibutHarpoonDebug)
-                mg.AddText("x20 y388 w820 h16 c" SubColor, "기믹이 보이는 동안 덤프. StellaWave=문양 / Halibut=느낌표(!) 경고.").SetFont("s8")
+                mg.AddText("x20 y342 w820 h18 c" SubColor, "일반 덤프는 메모장으로 열립니다. 딥 덤프는 다시 누를 때까지 낚시 화면의 변화를 기록합니다.").SetFont("s8")
+                PlayerGuiDumpBtn := mg.AddText("x20 y366 w140 h18 c" Accent, "PlayerGui 덤프")
+                PlayerGuiDumpBtn.SetFont("s9 underline")
+                PlayerGuiDumpBtn.OnEvent("Click", DumpPlayerGuiDebug)
+                mg.AddText("x20 y386 w290 h18 c" SubColor, "메뉴와 대화창을 포함한 PlayerGui 전체").SetFont("s8")
+                FishingGuiDumpBtn := mg.AddText("x320 y366 w140 h18 c" Accent, "낚시 GUI 덤프")
+                FishingGuiDumpBtn.SetFont("s9 underline")
+                FishingGuiDumpBtn.OnEvent("Click", DumpFishingGuiDebug)
+                mg.AddText("x320 y386 w215 h18 c" SubColor, "현재 릴과 낚시 관련 화면").SetFont("s8")
+                DeepDumpBtn := mg.AddText("x550 y366 w115 h18 c" Accent, "딥 덤프")
+                DeepDumpBtn.SetFont("s9 underline")
+                DeepDumpBtn.OnEvent("Click", ObjBindMethod(recorder, "ToggleDeep"))
+                DeepDumpState := mg.AddText("x550 y386 w305 h18 c" SubColor, recorder.Status())
+                DeepDumpState.SetFont("s8")
+                recordingHelp := mg.AddText("x695 y366 w120 h18 c" Accent, "기록 안내")
+                recordingHelp.SetFont("s9 underline")
+                recordingHelp.OnEvent("Click", (*) => InfoPopup.Show("직접 낚시 로그와 딥 덤프",
+                    "직접 낚시 로그는 매크로가 꺼지고 게임 창이 활성화된 동안 낚시 위치와 마우스 버튼 상태를 manual-fishing.log에 기록합니다.`n`n"
+                    . "딥 덤프는 직접 낚시와 매크로 모두에서 낚시 화면 구조와 변경 사항을 fishing-deep-*.log에 기록합니다. Oppressor와 블랙 페어리는 특수 동작 위치와 우클릭 상태도 남깁니다. 다시 누르면 중지합니다."))
 
                 ReelDebugCb := mg.AddCheckbox("x20 y415 h20 w20")
                 ReelDebugCb.Value := USERPREFS.Has("reel_debug_enabled") ? USERPREFS["reel_debug_enabled"] : 0
@@ -1145,14 +965,24 @@ GetGui() {
                 ReelDebugLogCb := mg.AddCheckbox("x180 y415 h20 w20")
                 ReelDebugLogCb.Value := USERPREFS.Has("reel_debug_log") ? USERPREFS["reel_debug_log"] : 0
                 mg.AddText("x200 y416 w100 h20 c" TextColor, "파일 로그").SetFont("s9")
-                ReelDebugOpenBtn := mg.AddText("x320 y416 w140 h18 c" Accent, "로그 폴더 열기")
+                ManualFishingLogCb := mg.AddCheckbox("x300 y415 w145 h20 c" TextColor, "직접 낚시 로그")
+                ManualFishingLogCb.SetFont("s9")
+                ManualFishingLogCb.OnEvent("Click", ToggleManualFishingLog)
+                RefreshRecordingPanel()
+                ReelDebugOpenBtn := mg.AddText("x470 y416 w130 h18 c" Accent, "로그 폴더 열기")
                 ReelDebugOpenBtn.SetFont("s9 underline")
                 ReelDebugOpenBtn.OnEvent("Click", (*) => OpenReelDebugLogFolder())
-                ReelDebugHelp := mg.AddText("x480 y416 w40 h18 c" Accent, "설명")
+                ReelDebugHelp := mg.AddText("x615 y416 w130 h18 c" Accent, "PID·로그 설명")
                 ReelDebugHelp.SetFont("s9 underline")
-                ReelDebugHelp.OnEvent("Click", (*) => InfoPopup.Show("낚시 PID 디버그",
+                ReelDebugHelp.OnEvent("Click", (*) => InfoPopup.ShowLog("낚시 PID와 파일 로그",
                     "켜면 낚시 중 error / barVel / mode / duty / barWidth 등을 화면에 표시합니다.`n"
-                    . "파일 로그를 켜면 %APPDATA%\OpenMacro\XTernal\reel-debug.log 에 기록합니다.`n"
+                    . "낚시 PID 오버레이와 파일 로그를 함께 켜면 %APPDATA%\OpenMacro\XTernal\reel-debug.log에 기록합니다.`n"
+                    . "작살총은 파일 로그만 켜도 같은 폴더의 harpoon-debug.log에 PULL 위치, 클릭 시각, 진행률 변화를 기록합니다.`n"
+                    . "Oppressor는 파일 로그만 켜도 oppressor-parry.log에 1·2차 착탄 위치, 우클릭, 성공·실패 표시를 기록합니다.`n"
+                    . "블랙 페어리는 파일 로그만 켜도 black-fairy.log에 칼과 표시의 간격, 우클릭, 판정 결과를 기록합니다.`n"
+                    . "파일 로그를 켜면 왼쪽 벽에서 릴이 멈췄을 때의 목표 위치, 버튼 상태, 복구 시도를 reel-wall.log에 기록합니다.`n"
+                    . "일반, 할리벗 하푼, 노이즈 폼 낚시가 끝나면 같은 폴더의 resilience-debug.log에 마지막으로 확인한 어종, 변이, 무게, Resilience를 기록합니다. 확인할 수 없는 값은 unknown으로 표시합니다.`n"
+                    . "노이즈 폼은 이 설정과 관계없이 noiseform-timing.log에 구역별 이동 및 레이저 시각을 기록합니다.`n"
                     . "먼 거리 불안정·존 휘청임 제보 시 이 수치를 같이 보내 주세요."))
 
                 PersistReelDebugSettings(*) {
@@ -1254,122 +1084,6 @@ GetGui() {
         g_TabCtrls[idx] := list
     }
 
-    ApplyMacroCastMode(showPopup := false, *) {
-        switch CastMode.Text {
-            case "퍼펙트":
-                CastPowerThreshold.Value := "96%"
-                CastPowerThreshold.Enabled := false
-                if (showPopup)
-                    InfoPopup.Show("퍼펙트 캐스트 주의", "피쉬에는 캐스트 파워가 11%를 넘으면 캐스트마다 캐릭터가 조금씩 움직이는 버그가 있어, 퍼펙트 캐스트로 오래 돌리면 물에 빠질 수 있습니다.")
-            case "숏":
-                CastPowerThreshold.Value := "2%"
-                CastPowerThreshold.Enabled := false
-            case "사용자 지정":
-                CastPowerThreshold.Value := MAIN["cast_power_custom"] "%"
-                CastPowerThreshold.Enabled := true
-        }
-    }
-
-    LoadMacroTabFields() {
-        global MAIN
-        switch MAIN["cast_mode"] {
-            case "short":  CastMode.Choose(2)
-            case "custom": CastMode.Choose(3)
-            default:       CastMode.Choose(1)
-        }
-        ApplyMacroCastMode()
-        if (MAIN["cast_mode"] = "custom")
-            CastPowerThreshold.Value := MAIN["cast_power_custom"] "%"
-
-        CastTimeout.Value := MAIN["cast_timeout_ms"] / 1000
-        PreCastDelay.Value := MAIN["pre_cast_delay_ms"]
-        PostCastDelay.Value := MAIN["post_cast_delay_ms"]
-        CastOnTimeout.Value := MAIN["cast_on_timeout"]
-
-        FishingActionDelay.Value := MAIN["fishing_action_delay_ms"]
-        CompletionThreshold.Value := Format("{:.1f}", MAIN["completion_threshold"]) "%"
-        ShakeInterval.Value := MAIN["shake_interval_ms"]
-        if (IsSet(WindowUseEnabled) && WindowUseEnabled)
-            WindowUseEnabled.Value := MAIN.Has("window_use_enabled") ? MAIN["window_use_enabled"] : 0
-    }
-
-    SaveMacroCastSettings(*) {
-        global MAIN, SETTINGS, USERPREFS
-        modeMap := Map(1, "perfect", 2, "short", 3, "custom")
-        MAIN["cast_mode"] := modeMap[CastMode.Value]
-        SETTINGS["main"]["cast_mode"] := MAIN["cast_mode"]
-
-        if (CastMode.Text = "사용자 지정") {
-            raw := RegExReplace(CastPowerThreshold.Value, "%")
-            if (IsNumber(raw)) {
-                v := Max(2.0, Min(100.0, raw + 0.0))
-                MAIN["cast_power_custom"] := v
-                SETTINGS["main"]["cast_power_custom"] := v
-            }
-        }
-
-        raw := Trim(CastTimeout.Value)
-        if (IsNumber(raw) && raw + 0 >= 0) {
-            v := Round(raw * 1000)
-            MAIN["cast_timeout_ms"] := v
-            SETTINGS["main"]["cast_timeout_ms"] := v
-        }
-
-        for key, ctrl in Map(
-            "pre_cast_delay_ms", PreCastDelay,
-            "post_cast_delay_ms", PostCastDelay)
-        {
-            raw := Trim(ctrl.Value)
-            if (IsInteger(raw) && raw + 0 >= 0) {
-                MAIN[key] := raw + 0
-                SETTINGS["main"][key] := raw + 0
-            }
-        }
-
-        MAIN["cast_on_timeout"] := CastOnTimeout.Value
-        SETTINGS["main"]["cast_on_timeout"] := CastOnTimeout.Value
-
-        SaveSettingsFile()
-        if (SETTINGS["last_config"] != "" && FileExist(CONFIGS_DIR "\" SETTINGS["last_config"] ".json"))
-            SaveConfig(SETTINGS["last_config"])
-        LoadMacroTabFields()
-        SaveCastBtn.ctrl.Value := "저장됨!"
-        SetTimer(() => (SaveCastBtn.ctrl.Value := "저장"), -1500)
-    }
-
-    SaveMacroFishSettings(*) {
-        global MAIN, SETTINGS
-        for key, ctrl in Map(
-            "fishing_action_delay_ms", FishingActionDelay,
-            "shake_interval_ms", ShakeInterval)
-        {
-            raw := Trim(ctrl.Value)
-            if (IsInteger(raw) && raw + 0 >= 0) {
-                MAIN[key] := raw + 0
-                SETTINGS["main"][key] := raw + 0
-            }
-        }
-
-        raw := Trim(RegExReplace(CompletionThreshold.Value, "%"))
-        if (IsNumber(raw)) {
-            v := Max(0.0, Min(100.0, raw + 0.0))
-            MAIN["completion_threshold"] := v
-            SETTINGS["main"]["completion_threshold"] := v
-        }
-
-        SaveSettingsFile()
-        if (SETTINGS["last_config"] != "" && FileExist(CONFIGS_DIR "\" SETTINGS["last_config"] ".json"))
-            SaveConfig(SETTINGS["last_config"])
-        LoadMacroTabFields()
-        SaveFishBtn.ctrl.Value := "저장됨!"
-        SetTimer(() => (SaveFishBtn.ctrl.Value := "저장"), -1500)
-    }
-
-    CastMode.OnEvent("Change", (*) => ApplyMacroCastMode(true))
-    SaveCastBtn.OnEvent("Click", SaveMacroCastSettings)
-    SaveFishBtn.OnEvent("Click", SaveMacroFishSettings)
-    LoadMacroTabFields()
-
     ApplyUseMode(*) {
         if !(IsSet(TotemInterval) && TotemInterval && IsSet(UseModeDdl) && UseModeDdl)
             return
@@ -1450,7 +1164,7 @@ GetGui() {
     }
 
     PersistHarpoonUseEnabled(*) {
-        global MAIN, SETTINGS
+        global MAIN, SETTINGS, Macro
         if !(IsSet(HarpoonUseEnabled) && HarpoonUseEnabled)
             return
         on := HarpoonUseEnabled.Value ? 1 : 0
@@ -1463,7 +1177,8 @@ GetGui() {
                 SETTINGS["main"]["window_use_enabled"] := 0
             if (IsSet(WindowUseEnabled) && WindowUseEnabled)
                 WindowUseEnabled.Value := 0
-            StopWindowUseMacro()
+            if Macro.phase = "WINDOW" || IsWindowUseClickerRunning()
+                StopWindowUseMacro()
         }
         SaveSettingsFile()
         if (SETTINGS["last_config"] != "" && FileExist(CONFIGS_DIR "\" SETTINGS["last_config"] ".json"))
@@ -1855,6 +1570,8 @@ GetGui() {
     lastAllowedTab := MainTab.Value
 
     mg.OnEvent("Close", (*) => ExitApp())
+    OnExit(ObjBindMethod(recorder, "Shutdown"))
+    recorder.SetManual(USERPREFS.Get("manual_fishing_log", 0))
 
     SaveDarkModeToggle(ctrl, *) {
         global USERPREFS, SETTINGS
@@ -2039,7 +1756,7 @@ GetGui() {
 	ResizeGuiTab(ctrl, *){
 		switch ctrl.Value{
 			case 1: ; fishing
-				w := 880, h := 300
+				w := 880, h := 365
 			case 2: ; window & harpoon
 				w := 880, h := 500
 			case 3: ; appraisal
@@ -2102,15 +1819,18 @@ UpdateWindowHarpoonStatusUi(*) {
     } else if (MAIN.Has("window_use_enabled") && MAIN["window_use_enabled"])
         winLine := "상태: 준비됨.`n이 탭에서 F1을 누르면 창 GUI 대기 모드로 들어갑니다."
 
-    if (IsSet(Macro) && Macro && Macro.cycleEnabled && Macro.phase = "HARPOON")
-        harpLine := "상태: 실행 중 — 작살총.`n같은 단축키로 중지하세요."
-    else if (MAIN.Has("harpoon_use_enabled") && MAIN["harpoon_use_enabled"])
-        harpLine := "상태: 준비됨.`n이 탭에서 F1을 누르면 작살총이 시작됩니다."
+    if (IsSet(Macro) && Macro && Macro.cycleEnabled && Macro.phase = "HARPOON" && Macro.harpoon) {
+        gun := Macro.harpoon
+        harpLine := "상태 · " gun.status "     진행률 " gun.PercentText() "     클릭 " gun.clicks "회"
+            . (gun.logError ? "     로그 저장 실패" : gun.trace ? "     파일 로그 켜짐" : "")
+            . "`n시작 단축키를 다시 누르면 중지합니다."
+    } else if (MAIN.Has("harpoon_use_enabled") && MAIN["harpoon_use_enabled"])
+        harpLine := "준비됨 · 이 탭에서 F1을 누르면 첫 발사를 기다립니다."
 
     if (IsSet(WindowUseStatusText) && WindowUseStatusText)
         try WindowUseStatusText.Value := winLine
     if (IsSet(HarpoonStatusText) && HarpoonStatusText)
-        try HarpoonStatusText.Value := harpLine
+        try SetCtrlTextIfChanged(HarpoonStatusText, harpLine)
 }
 
 ToggleHumpbackSpawnFromGui(*) {
@@ -2426,10 +2146,10 @@ LocalizeStatus(status) {
         return "---"
     statusMap := Map(
         "OFF", "꺼짐",
-        "CASTING", "캐스팅",
-        "CASTED", "캐스트 완료",
-        "SHAKE", "흔들기",
-        "FISHING", "낚시",
+        "CASTING", "투척 준비",
+        "CASTED", "입질 대기",
+        "SHAKE", "캐스팅 중 · SHAKE",
+        "FISHING", "낚시 중",
         "TRANQUILITY", "평온",
         "LULLABY", "감지 대기",
         "BELLONA", "벨로나",
@@ -2484,8 +2204,60 @@ LocalizeStatus(status) {
     return statusMap.Has(status) ? statusMap[status] : status
 }
 
+; A trial is opt-in per app session. Keep the selected starting fish separate
+; from the live stage, so the next attempt never inherits a failed stage.
+AddTerminusControls(mg, textColor, subColor, accent) {
+    global Macro, TerminusCheck, TerminusStartList, TerminusStatusText
+    mg.AddGroupBox("x10 y280 w860 h66 c" textColor, "Terminus").SetFont("s9 bold")
+    TerminusCheck := mg.AddCheckbox("x22 y308 w20 h20")
+    TerminusCheck.Value := Macro.terminusEnabled
+    mg.AddText("x43 y309 w86 h20 c" textColor, "시련 전용").SetFont("s10")
+    mg.AddText("x137 y309 w60 h20 c" textColor, "시작 어종").SetFont("s9")
+    TerminusStartList := mg.AddDropDownList("x201 y305 w221 r12", TerminusRun.Choices())
+    TerminusStartList.Choose(Macro.terminusStart)
+    TerminusStatusText := mg.AddText("x435 y298 w372 h42 +0x80 c" subColor)
+    TerminusStatusText.SetFont("s9")
+    help := mg.AddText("x817 y309 w42 h20 c" accent, "설명")
+    help.SetFont("s9 underline")
+    help.OnEvent("Click", (*) => InfoPopup.Show("Terminus 시련",
+        "시련 전용을 체크하고 게임에서 매크로 시작 키(기본 F1)를 한 번 누르세요. 시련은 직접 시작합니다."
+        . "`n처음에는 01. Frostwyrm을 선택합니다. 도중에 켤 때만 현재 어종을 고르세요."
+        . "`n25단계 동안 재투척 없이 릴을 제어합니다. 같은 키로 중지합니다."
+        . "`n순서와 확인된 장비로 계산한 값은 추정으로 표시합니다. 현재 어종의 실측값이 있으면 우선 적용합니다."))
+    TerminusCheck.OnEvent("Click", ChangeTerminusOptions)
+    TerminusStartList.OnEvent("Change", ChangeTerminusOptions)
+    UpdateTerminusControls()
+}
+
+ChangeTerminusOptions(*) {
+    global Macro, TerminusCheck, TerminusStartList
+    if !Macro.cycleEnabled {
+        Macro.terminusEnabled := !!TerminusCheck.Value
+        Macro.terminusStart := Max(1, TerminusStartList.Value)
+        Macro.terminusSummary := ""
+    }
+    UpdateTerminusControls()
+}
+
+UpdateTerminusControls() {
+    global Macro, TerminusCheck, TerminusStartList, TerminusStatusText
+    if !IsSet(TerminusStatusText)
+        return
+    if TerminusCheck.Enabled != !Macro.cycleEnabled
+        TerminusCheck.Enabled := !Macro.cycleEnabled
+    canSelect := Macro.terminusEnabled && !Macro.cycleEnabled
+    if TerminusStartList.Enabled != canSelect
+        TerminusStartList.Enabled := canSelect
+    msg := Macro.terminus ? Macro.terminus.Status()
+        : Macro.terminusSummary != "" ? Macro.terminusSummary
+        : Macro.terminusEnabled ? "시작 키를 한 번 누른 뒤 시련을 시작하세요."
+        : "체크하면 25단계 어종 순서에 맞춰 릴을 제어합니다."
+    SetCtrlTextIfChanged(TerminusStatusText, msg)
+}
+
 UpdateMacroStatus(status := "", power := "", progress := "") {
     global StatusText, PowerText, ProgressText, CaughtText, LostText, SuccessRateText, Macro
+    global ReelGroup, ReelFishText, ReelStatText, Controller
 
     displayStatus := status
     if (IsSet(Macro) && Macro && Macro.HasOwnProp("autoChargeStatusHold")
@@ -2495,8 +2267,23 @@ UpdateMacroStatus(status := "", power := "", progress := "") {
         displayStatus := Macro.autoChargeStatusHold
     }
 
-    if IsSet(StatusText) && StatusText
-        SetCtrlTextIfChanged(StatusText, "상태: " (displayStatus = "" ? "---" : LocalizeStatus(displayStatus)))
+    if IsSet(StatusText) && StatusText {
+        label := LocalizeStatus(displayStatus)
+        if IsSet(Macro) && Macro && Macro.HasOwnProp("rodState") && displayStatus = Macro.phase
+            && (displayStatus = "CASTING" || displayStatus = "CASTED" || displayStatus = "SHAKE" || displayStatus = "FISHING") {
+            if displayStatus = "CASTING" && Macro.isHolding
+                label := "파워 충전"
+            if displayStatus = "FISHING" {
+                if Macro.completionReached
+                    label := "포획 마무리"
+                else if Macro.fishingLostAt
+                    label := "릴 확인 중"
+            }
+            if Macro.rodState.code
+                label .= " · " Macro.rodState.code
+        }
+        SetCtrlTextIfChanged(StatusText, "상태: " label)
+    }
 
     if IsSet(PowerText) && PowerText
         SetCtrlTextIfChanged(PowerText, "파워: " (power = "" ? "---" : power))
@@ -2505,6 +2292,30 @@ UpdateMacroStatus(status := "", power := "", progress := "") {
         SetCtrlTextIfChanged(ProgressText, "진행: " (progress = "" ? "---" : progress))
 
     if IsSet(Macro) {
+        UpdateTerminusControls()
+        if IsSet(ReelFishText) && IsSet(ReelStatText) {
+            observation := Macro.terminus ? Macro.terminus : (Macro.phase = "FISHING" ? Macro.reelObservation : 0)
+            if IsSet(ReelGroup) {
+                title := "릴 상태"
+                if observation && IsSet(Controller) && Controller is HalibutHarpoonController
+                    title := "할리벗 하푼 · " (Macro.completionReached ? "완료" : Controller.guide.Label())
+                else if observation && IsSet(Controller) && Controller is NoiseformController
+                    title := "노이즈 폼 · " (Macro.completionReached ? "완료" : Controller.guide.Label())
+                else if observation && IsSet(Controller) && Controller is OppressorController
+                    title := "Oppressor · " (Macro.completionReached ? "완료" : Controller.Label())
+                else if observation && IsSet(Controller) && Controller is BlackFairyController
+                    title := "블랙 페어리 · " (Macro.completionReached ? "완료" : Controller.Label())
+                else if observation && IsSet(Controller) && Controller is RequiemController
+                    title := "레퀴엠 · " (Macro.completionReached ? "완료" : Controller.tracker.pulsing ? "보너스 조준" : "물고기 추적")
+                ; GroupBox captions use Text. Avoid a failed Value write on every sample.
+                try {
+                    if ReelGroup.Text != title
+                        ReelGroup.Text := title
+                }
+            }
+            SetCtrlTextIfChanged(ReelFishText, observation ? observation.Label() : "릴 자동 제어 · 감시 목표 1ms")
+            SetCtrlTextIfChanged(ReelStatText, observation ? observation.Detail() : "낚시 중 어종과 Resilience를 표시합니다.")
+        }
         caught := Macro.fishCaughtCount
         lost := Macro.fishLostCount
         total := caught + lost

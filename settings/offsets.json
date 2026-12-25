@@ -5,239 +5,264 @@
       "GlobalWind":0
     },
     "AnimationTrack":{
-      "Animation":184,
-      "Animator":272,
-      "IsPlaying":2648,
-      "Looped":229,
-      "Speed":212,
-      "TimePosition":216
+      "Animation":160,
+      "Animator":248,
+      "IsPlaying":2664,
+      "Looped":205,
+      "Speed":188,
+      "TimePosition":192
     },
     "Animator":{
-      "ActiveAnimations":2896
+      "ActiveAnimations":2368
     },
     "Atmosphere":{
-      "Color":184,
-      "Decay":196,
-      "Density":208,
-      "Glare":212,
-      "Haze":216,
-      "Offset":220
+      "Color":160,
+      "Decay":172,
+      "Density":184,
+      "Glare":188,
+      "Haze":192,
+      "Offset":196
     },
     "Attachment":{
-      "Position":196
+      "Position":172
     },
     "BasePart":{
-      "CastShadow":309,
-      "Color3":424,
-      "Locked":310,
-      "Massless":311,
-      "Primitive":392,
-      "Reflectance":268,
-      "Shape":441,
-      "Transparency":304
+      "CastShadow":288,
+      "Color3":284,
+      "Locked":289,
+      "Massless":290,
+      "Primitive":376,
+      "Reflectance":244,
+      "Shape":448,
+      "Transparency":280
     },
     "Beam":{
-      "Attachment0":352,
-      "Attachment1":368,
-      "Brightness":384,
-      "CurveSize0":388,
-      "CurveSize1":392,
-      "LightEmission":396,
-      "LightInfluence":400,
-      "Texture":320,
-      "TextureLength":412,
-      "TextureSpeed":420,
-      "Width0":424,
-      "Width1":428,
-      "ZOffset":432
+      "Attachment0":328,
+      "Attachment1":344,
+      "Brightness":360,
+      "CurveSize0":364,
+      "CurveSize1":368,
+      "LightEmission":372,
+      "LightInfluence":376,
+      "Texture":296,
+      "TextureLength":388,
+      "TextureSpeed":396,
+      "Width0":400,
+      "Width1":404,
+      "ZOffset":408
     },
     "BloomEffect":{
-      "Enabled":176,
-      "Intensity":184,
-      "Size":188,
-      "Threshold":192
+      "Enabled":152,
+      "Intensity":160,
+      "Size":164,
+      "Threshold":168
     },
     "BlurEffect":{
-      "Enabled":176,
-      "Size":184
+      "Enabled":152,
+      "Size":160
     },
     "ByteCode":{
-      "Pointer":16,
-      "Size":32
+      "Pointer":24,
+      "Size":40
+    },
+    "CachedItem":{
+      "FileMeshData":40
     },
     "Camera":{
-      "CameraSubject":200,
-      "CameraType":312,
-      "FieldOfView":320,
+      "CameraSubject":176,
+      "CameraType":288,
+      "FieldOfView":296,
       "ImagePlaneDepth":724,
-      "Position":252,
-      "Rotation":216,
-      "Viewport":652,
-      "ViewportSize":716
+      "Position":228,
+      "Rotation":192,
+      "Viewport":644,
+      "ViewportSize":708
     },
     "CharacterMesh":{
-      "BaseTextureId":200,
-      "BodyPart":328,
-      "MeshId":248,
-      "OverlayTextureId":296
+      "BaseTextureId":176,
+      "BodyPart":304,
+      "MeshId":224,
+      "OverlayTextureId":272
     },
     "ClickDetector":{
-      "MaxActivationDistance":232,
-      "MouseIcon":200
+      "MaxActivationDistance":208,
+      "MouseIcon":176
     },
     "Clothing":{
-      "Color3":288,
-      "Template":256
+      "Color3":264,
+      "Template":232
     },
     "ColorCorrectionEffect":{
-      "Brightness":196,
-      "Contrast":200,
-      "Enabled":176,
-      "TintColor":184
+      "Brightness":220,
+      "Contrast":127,
+      "Enabled":152,
+      "TintColor":208
     },
     "ColorGradingEffect":{
-      "Enabled":176,
-      "TonemapperPreset":184
+      "Enabled":152,
+      "TonemapperPreset":160
     },
     "DataModel":{
-      "CreatorId":384,
-      "GameId":392,
-      "GameLoaded":1488,
-      "JobId":280,
-      "PlaceId":400,
-      "PlaceVersion":428,
-      "PrimitiveCount":1048,
-      "ScriptContext":1088,
-      "ServerIP":1464,
-      "ToRenderView1":456,
+      "CreatorId":408,
+      "GameId":416,
+      "GameLoaded":1512,
+      "JobId":264,
+      "PlaceId":424,
+      "PlaceVersion":452,
+      "PrimitiveCount":1120,
+      "ScriptContext":1104,
+      "ServerIP":1488,
+      "ToRenderView1":480,
       "ToRenderView2":8,
       "ToRenderView3":40,
-      "Workspace":344
+      "Workspace":360
     },
     "DepthOfFieldEffect":{
-      "Enabled":176,
-      "FarIntensity":184,
-      "FocusDistance":188,
-      "InFocusRadius":192,
-      "NearIntensity":196
+      "Enabled":152,
+      "FarIntensity":160,
+      "FocusDistance":164,
+      "InFocusRadius":168,
+      "NearIntensity":172
     },
     "DragDetector":{
-      "ActivatedCursorIcon":448,
-      "CursorIcon":200,
-      "MaxActivationDistance":232,
-      "MaxDragAngle":680,
-      "MaxDragTranslation":620,
-      "MaxForce":684,
-      "MaxTorque":688,
-      "MinDragAngle":692,
-      "MinDragTranslation":632,
-      "ReferenceInstance":496,
-      "Responsiveness":704
+      "ActivatedCursorIcon":392,
+      "CursorIcon":176,
+      "MaxActivationDistance":208,
+      "MaxDragAngle":624,
+      "MaxDragTranslation":564,
+      "MaxForce":628,
+      "MaxTorque":632,
+      "MinDragAngle":636,
+      "MinDragTranslation":576,
+      "ReferenceInstance":440,
+      "Responsiveness":648
     },
     "FakeDataModel":{
-      "Pointer":147496136,
+      "Pointer":155243344,
       "RealDataModel":504
     },
+    "FileMeshData":{
+      "AABBMax":396,
+      "AABBMin":384,
+      "Faces":48,
+      "FacesEnd":56,
+      "Vertices":0,
+      "VerticesEnd":8
+    },
     "GuiBase2D":{
-      "AbsolutePosition":268,
-      "AbsoluteRotation":232,
-      "AbsoluteSize":276
+      "AbsolutePosition":244,
+      "AbsoluteRotation":208,
+      "AbsoluteSize":252
     },
     "GuiObject":{
-      "BackgroundColor3":1344,
-      "BackgroundTransparency":1356,
-      "BorderColor3":1356,
-      "Image":2440,
-      "LayoutOrder":1408,
-      "Position":1296,
-      "RichText":2952,
-      "Rotation":232,
-      "ScreenGui_Enabled":1220,
-      "Size":1328,
-      "Text":3568,
-      "TextColor3":3744,
-      "Visible":1453,
-      "ZIndex":1444
+      "BackgroundColor3":728,
+      "BackgroundTransparency":740,
+      "BorderColor3":740,
+      "Image":1648,
+      "LayoutOrder":788,
+      "Position":680,
+      "RichText":2000,
+      "Rotation":812,
+      "ScreenGui_Enabled":608,
+      "Size":712,
+      "Text":2616,
+      "TextButtonText":2640,
+      "TextColor3":2792,
+      "Visible":837,
+      "ZIndex":828
+    },
+    "HandleAdornment":{
+      "CFrame":256
     },
     "Humanoid":{
-      "AutoJumpEnabled":468,
-      "AutoRotate":469,
-      "AutomaticScalingEnabled":470,
-      "BreakJointsOnDeath":471,
-      "CameraOffset":296,
-      "DisplayDistanceType":384,
-      "DisplayName":184,
-      "EvaluateStateMachine":472,
-      "FloorMaterial":388,
-      "Health":400,
-      "HealthDisplayDistance":392,
-      "HealthDisplayType":396,
-      "HipHeight":404,
-      "HumanoidRootPart":1144,
-      "HumanoidState":2240,
+      "AutoJumpEnabled":460,
+      "AutoRotate":461,
+      "AutomaticScalingEnabled":462,
+      "BreakJointsOnDeath":464,
+      "CameraOffset":272,
+      "DisplayDistanceType":372,
+      "DisplayName":160,
+      "EvaluateStateMachine":465,
+      "FloorMaterial":376,
+      "Health":388,
+      "HealthDisplayDistance":380,
+      "HealthDisplayType":384,
+      "HipHeight":0,
+      "HumanoidRootPart":1120,
+      "HumanoidState":2216,
       "HumanoidStateID":32,
-      "IsWalking":2407,
-      "Jump":474,
-      "JumpHeight":416,
-      "JumpPower":420,
-      "MaxHealth":424,
-      "MaxSlopeAngle":428,
-      "MoveDirection":320,
-      "MoveToPart":280,
-      "MoveToPoint":356,
-      "NameDisplayDistance":432,
-      "NameOcclusion":436,
-      "PlatformStand":476,
-      "PlatformStatePointer":3475396375,
-      "RequiresNeck":477,
-      "RigType":448,
-      "SeatPart":264,
-      "Sit":477,
-      "TargetPoint":332,
-      "UseJumpPower":480,
-      "WalkTimer":1032,
-      "Walkspeed":464,
-      "WalkspeedCheck":956
+      "IsWalking":2622,
+      "Jump":468,
+      "JumpHeight":408,
+      "JumpPower":412,
+      "MaxHealth":416,
+      "MaxSlopeAngle":420,
+      "MoveDirection":308,
+      "MoveToPart":256,
+      "MoveToPoint":344,
+      "NameDisplayDistance":424,
+      "NameOcclusion":428,
+      "PlatformStand":469,
+      "RequiresNeck":470,
+      "RigType":440,
+      "SeatPart":240,
+      "Sit":470,
+      "TargetPoint":320,
+      "UseJumpPower":473,
+      "WalkTimer":0,
+      "Walkspeed":456,
+      "WalkspeedCheck":924
     },
     "Instance":{
       "ChildrenEnd":8,
-      "ChildrenStart":120,
-      "ClassBase":432,
+      "ChildrenStart":112,
+      "ClassBase":440,
       "ClassDescriptor":24,
       "ClassName":8,
-      "Name":8,
-      "NameContainer":112,
-      "Parent":104,
+      "Name":104,
+      "Parent":96,
       "This":8
     },
+    "JointInstance":{
+      "Part0":256,
+      "Part1":272
+    },
+    "LRUHolder":{
+      "MemEnforcedLRUCache":32
+    },
+    "LRUNode":{
+      "AssetID":16,
+      "CachedItem":56,
+      "Next":0
+    },
     "Lighting":{
-      "Ambient":208,
-      "Brightness":280,
-      "ClockTime":200,
-      "ColorShift_Bottom":232,
-      "ColorShift_Top":220,
-      "EnvironmentDiffuseScale":284,
-      "EnvironmentSpecularScale":288,
-      "ExposureCompensation":292,
-      "FogColor":244,
-      "FogEnd":300,
-      "FogStart":304,
-      "GeographicLatitude":308,
-      "GlobalShadows":324,
-      "GradientBottom":400,
-      "GradientTop":336,
-      "LightColor":348,
-      "LightDirection":360,
-      "MoonPosition":388,
-      "OutdoorAmbient":256,
-      "Sky":456,
-      "Source":372,
-      "SunPosition":376
+      "Ambient":184,
+      "Brightness":260,
+      "ClockTime":176,
+      "ColorShift_Bottom":196,
+      "ColorShift_Top":208,
+      "EnvironmentDiffuseScale":264,
+      "EnvironmentSpecularScale":268,
+      "ExposureCompensation":272,
+      "FogColor":220,
+      "FogEnd":280,
+      "FogStart":284,
+      "GeographicLatitude":288,
+      "GlobalShadows":308,
+      "GradientBottom":384,
+      "GradientTop":320,
+      "LightColor":332,
+      "LightDirection":344,
+      "MoonPosition":372,
+      "OutdoorAmbient":232,
+      "Sky":440,
+      "Source":356,
+      "SunPosition":360
     },
     "LocalScript":{
       "ByteCode":0,
-      "GUID":208,
-      "Hash":416
+      "GUID":184,
+      "Hash":392
     },
     "MaterialColors":{
       "Asphalt":48,
@@ -262,28 +287,22 @@
       "Snow":30,
       "WoodPlanks":21
     },
-    "MeshContentProvider":{
-      "AssetID":16,
-      "Cache":240,
-      "LRUCache":32,
-      "MeshData":64,
-      "ToMeshData":64
+    "MemEnforcedLRUCache":{
+      "Head":8
     },
-    "MeshData":{
-      "FaceEnd":56,
-      "FaceStart":48,
-      "VertexEnd":8,
-      "VertexStart":0
+    "MeshContentProvider":{
+      "LRUHolder":192
     },
     "MeshPart":{
       "MeshId":784,
+      "MeshSize":520,
       "Texture":832
     },
     "Misc":{
-      "Adornee":240,
-      "AnimationId":192,
+      "Adornee":216,
+      "AnimationId":168,
       "StringLength":16,
-      "Value":184
+      "Value":160
     },
     "Model":{
       "PrimaryPart":600,
@@ -291,65 +310,65 @@
     },
     "ModuleScript":{
       "ByteCode":0,
-      "GUID":208,
-      "Hash":328,
+      "GUID":184,
+      "Hash":0,
       "IsCoreScript":0
     },
     "MouseService":{
-      "InputObject":240,
-      "InputObject2":256,
-      "MousePosition":212,
+      "InputObject":232,
+      "InputObject2":248,
+      "MousePosition":188,
       "SensitivityPointer":0
     },
     "ParticleEmitter":{
-      "Acceleration":480,
-      "Brightness":540,
-      "Drag":544,
-      "Lifetime":500,
-      "LightEmission":568,
-      "LightInfluence":572,
-      "Rate":584,
-      "RotSpeed":508,
-      "Rotation":516,
-      "Speed":524,
-      "SpreadAngle":532,
-      "Texture":448,
-      "TimeScale":604,
-      "VelocityInheritance":608,
-      "ZOffset":612
+      "Acceleration":1256,
+      "Brightness":1348,
+      "Drag":1352,
+      "Lifetime":1292,
+      "LightEmission":1376,
+      "LightInfluence":1380,
+      "Rate":1392,
+      "RotSpeed":1300,
+      "Rotation":1308,
+      "Speed":1316,
+      "SpreadAngle":1324,
+      "Texture":1176,
+      "TimeScale":1412,
+      "VelocityInheritance":1416,
+      "ZOffset":1420
     },
     "Player":{
-      "AccountAge":860,
-      "CameraMode":880,
-      "DisplayName":312,
-      "HealthDisplayDistance":916,
-      "LocalPlayer":304,
-      "LocaleId":280,
-      "MaxZoomDistance":872,
-      "MinZoomDistance":876,
-      "ModelInstance":664,
-      "Mouse":4616,
-      "NameDisplayDistance":932,
-      "Team":728,
-      "TeamColor":944,
-      "UserId":208
+      "AccountAge":916,
+      "CameraMode":936,
+      "DisplayName":288,
+      "HealthDisplayDistance":976,
+      "LocalPlayer":280,
+      "LocaleId":0,
+      "MaxZoomDistance":928,
+      "MinZoomDistance":932,
+      "ModelInstance":720,
+      "Mouse":5008,
+      "NameDisplayDistance":992,
+      "Team":784,
+      "TeamColor":1004,
+      "UserId":184
     },
     "PlayerConfigurer":{
       "Pointer":0
     },
     "PlayerMouse":{
-      "Icon":200,
-      "Workspace":336
+      "Icon":176,
+      "Workspace":312
     },
     "Primitive":{
-      "AssemblyAngularVelocity":260,
-      "AssemblyLinearVelocity":248,
-      "Flags":438,
-      "Material":0,
-      "Owner":528,
-      "Position":236,
-      "Rotation":200,
-      "Size":444,
+      "AssemblyAngularVelocity":236,
+      "AssemblyLinearVelocity":224,
+      "Flags":896,
+      "Material":598,
+      "Owner":544,
+      "Position":212,
+      "Rotation":176,
+      "Size":452,
       "Validate":6
     },
     "PrimitiveFlags":{
@@ -359,173 +378,169 @@
       "CanTouch":16
     },
     "ProximityPrompt":{
-      "ActionText":176,
-      "Enabled":310,
-      "GamepadKeyCode":284,
-      "HoldDuration":288,
-      "KeyCode":292,
-      "MaxActivationDistance":296,
-      "ObjectText":208,
-      "RequiresLineOfSight":311
+      "ActionText":152,
+      "Enabled":318,
+      "GamepadKeyCode":292,
+      "HoldDuration":296,
+      "KeyCode":300,
+      "MaxActivationDistance":304,
+      "ObjectText":216,
+      "RequiresLineOfSight":319
     },
     "RenderJob":{
       "FakeDataModel":56,
       "RealDataModel":496,
-      "RenderView":472
+      "RenderView":480
     },
     "RenderView":{
-      "DeviceD3D11":8,
-      "LightingValid":336,
-      "SkyValid":653,
-      "VisualEngine":16
+      "DeviceD3D11":0,
+      "LightingValid":0,
+      "SkyValid":0,
+      "VisualEngine":0
     },
     "RunService":{
-      "HeartbeatFPS":244,
-      "HeartbeatTask":952
+      "HeartbeatFPS":200,
+      "HeartbeatTask":35528
     },
     "Script":{
       "ByteCode":0,
-      "GUID":208,
-      "Hash":416
+      "GUID":184,
+      "Hash":392
     },
     "ScriptContext":{
       "RequireBypass":0
     },
     "Seat":{
-      "Occupant":528
+      "Occupant":512
     },
     "Sky":{
-      "MoonAngularSize":580,
-      "MoonTextureId":200,
-      "SkyboxBk":248,
-      "SkyboxDn":296,
-      "SkyboxFt":344,
-      "SkyboxLf":392,
-      "SkyboxOrientation":568,
-      "SkyboxRt":440,
-      "SkyboxUp":488,
-      "StarCount":584,
-      "SunAngularSize":572,
-      "SunTextureId":536
+      "MoonAngularSize":556,
+      "MoonTextureId":176,
+      "SkyboxBk":224,
+      "SkyboxDn":272,
+      "SkyboxFt":320,
+      "SkyboxLf":368,
+      "SkyboxOrientation":544,
+      "SkyboxRt":416,
+      "SkyboxUp":464,
+      "StarCount":560,
+      "SunAngularSize":548,
+      "SunTextureId":512
     },
     "Sound":{
-      "IsPlaying":320,
-      "Looped":317,
-      "PlaybackSpeed":284,
-      "RollOffMaxDistance":288,
-      "RollOffMinDistance":292,
-      "SoundGroup":232,
-      "SoundId":200,
-      "Volume":304
+      "IsPlaying":280,
+      "Looped":277,
+      "PlaybackSpeed":252,
+      "RollOffMaxDistance":256,
+      "RollOffMinDistance":260,
+      "SoundGroup":208,
+      "SoundId":176,
+      "Volume":272
     },
     "SpawnLocation":{
-      "AllowTeamChangeOnTouch":488,
-      "Enabled":489,
-      "ForcefieldDuration":480,
-      "Neutral":490,
-      "TeamColor":484
+      "AllowTeamChangeOnTouch":472,
+      "Enabled":372,
+      "ForcefieldDuration":464,
+      "Neutral":474,
+      "TeamColor":468
     },
     "SpecialMesh":{
-      "MeshId":248,
-      "Scale":196
+      "MeshId":224,
+      "Scale":172
     },
     "StatsItem":{
-      "Value":200
+      "Value":152
     },
     "SunRaysEffect":{
-      "Enabled":176,
-      "Intensity":184,
-      "Spread":188
+      "Enabled":152,
+      "Intensity":160,
+      "Spread":164
     },
     "SurfaceAppearance":{
-      "AlphaMode":496,
-      "Color":472,
-      "ColorMap":200,
-      "EmissiveMaskContent":248,
-      "EmissiveStrength":500,
-      "EmissiveTint":484,
-      "MetalnessMap":296,
-      "NormalMap":344,
-      "RoughnessMap":392
+      "AlphaMode":472,
+      "Color":448,
+      "ColorMap":176,
+      "EmissiveMaskContent":224,
+      "EmissiveStrength":476,
+      "EmissiveTint":460,
+      "MetalnessMap":272,
+      "NormalMap":320,
+      "RoughnessMap":368
     },
     "TaskScheduler":{
       "JobEnd":208,
       "JobName":24,
       "JobStart":200,
       "MaxFPS":176,
-      "Pointer":144985448
+      "Pointer":154786264
     },
     "Team":{
-      "BrickColor":184
+      "BrickColor":160
     },
     "Terrain":{
-      "GrassLength":488,
-      "MaterialColors":1200,
-      "WaterColor":472,
-      "WaterReflectance":496,
-      "WaterTransparency":500,
-      "WaterWaveSize":504,
-      "WaterWaveSpeed":508
+      "GrassLength":536,
+      "MaterialColors":1256,
+      "WaterColor":520,
+      "WaterReflectance":544,
+      "WaterTransparency":548,
+      "WaterWaveSize":552,
+      "WaterWaveSpeed":556
     },
     "Textures":{
-      "Decal_Texture":432,
-      "Texture_Texture":432
+      "Decal_Texture":456,
+      "Texture_Texture":456
     },
     "Tool":{
-      "CanBeDropped":1208,
-      "Enabled":1209,
-      "Grip":1196,
-      "ManualActivationOnly":1210,
-      "RequiresHandle":1211,
-      "TextureId":864,
-      "Tooltip":1128
+      "CanBeDropped":1200,
+      "Enabled":1201,
+      "Grip":1188,
+      "ManualActivationOnly":1202,
+      "RequiresHandle":1203,
+      "TextureId":856,
+      "Tooltip":1120
     },
     "UnionOperation":{
       "AssetId":784
     },
     "UserInputService":{
-      "WindowInputState":704
+      "WindowInputState":656
     },
     "VehicleSeat":{
-      "MaxSpeed":552,
-      "SteerFloat":556,
-      "ThrottleFloat":560,
-      "Torque":564,
-      "TurnSpeed":568
+      "MaxSpeed":520,
+      "SteerFloat":524,
+      "ThrottleFloat":528,
+      "Torque":532,
+      "TurnSpeed":536
     },
     "VisualEngine":{
-      "Dimensions":2784,
-      "FakeDataModel":2752,
-      "Pointer":137240872,
-      "RenderView":3072,
-      "ViewMatrix":384
-    },
-    "Weld":{
-      "Part0":280,
-      "Part1":296
+      "Dimensions":2832,
+      "FakeDataModel":2800,
+      "Pointer":149452920,
+      "RenderView":3152,
+      "ViewMatrix":432
     },
     "WeldConstraint":{
-      "Part0":184,
-      "Part1":200
+      "Part0":160,
+      "Part1":176
     },
     "WindowInputState":{
       "CapsLock":64,
       "CurrentTextBox":72
     },
     "Workspace":{
-      "CurrentCamera":1176,
-      "DistributedGameTime":1208,
-      "ReadOnlyGravity":2504,
-      "World":872
+      "CurrentCamera":1232,
+      "DistributedGameTime":1264,
+      "ReadOnlyGravity":2600,
+      "World":1072
     },
     "World":{
       "AirProperties":0,
-      "FallenPartsDestroyHeight":0,
-      "Gravity":436,
+      "FallenPartsDestroyHeight":652,
+      "Gravity":664,
       "Primitives":0,
-      "worldStepsPerSec":0
+      "worldStepsPerSec":2296
     }
   },
-  "source":"https://offsets.imtheo.lol",
-  "version":"version-f5a60436d48947d3"
+  "source":"https://openmacro.net",
+  "version":"version-52ce6b53b208434f"
 }

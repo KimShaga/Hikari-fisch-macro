@@ -1,0 +1,26 @@
+  [ScreenGui] HarpoonCrosshair disabled
+    [Frame] Frame 10x10 @(41,567) vis
+  [ScreenGui] harpoonMinigame enabled
+    [Frame] safezone 971x719 @(474,162) vis
+      [Folder] buttonTemplates
+        [ImageButton] pull 108x108 @(663,467) hid
+          [ImageLabel] GamepadIcon 54x53 @(690,411) hid
+          [TextLabel] title 76x54 @(679,494) vis text="PULL!"
+        [ImageButton] darkpull 108x108 @(663,647) hid
+          [ImageLabel] GamepadIcon 54x53 @(690,590) hid
+          [TextLabel] title 76x54 @(679,674) vis text="PULL!"
+      [Frame] thumbstick 72x72 @(923,485) hid
+      [ImageButton] pull 124x124 @(799,653) hid
+        [ImageLabel] GamepadIcon 62x61 @(830,588) hid
+        [TextLabel] title 87x62 @(818,684) vis text="PULL!"
+      [ImageButton] pull 124x124 @(647,465) hid
+        [ImageLabel] GamepadIcon 62x61 @(678,400) hid
+        [TextLabel] title 87x62 @(665,496) vis text="PULL!"
+      [Frame] hitfx 124x124 @(800,653) vis
+      [ImageButton] pull 120x120 @(1097,340) vis
+        [ImageLabel] GamepadIcon 60x59 @(1127,277) hid
+        [TextLabel] title 84x60 @(1115,370) vis text="PULL!"
+      [Frame] hitfx 124x124 @(646,465) vis
+    [Frame] progress 500x10 @(710,983) vis
+      [Frame] bar 368x10 @(710,983) vis
+    [Frame] passivebars 14x480 @(1877,298) vis

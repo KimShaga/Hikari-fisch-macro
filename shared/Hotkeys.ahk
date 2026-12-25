@@ -217,6 +217,11 @@ StartMacro() {
         return
     }
 
+    if Macro.terminusEnabled {
+        StartTerminusMacro()
+        return
+    }
+
     ; 창 사용 토글 ON이면 낚시 대신 좌·우 연타 (다른 탭에서도 유지)
     if (IsWindowUseEnabled()) {
         StartWindowUseMacro()
@@ -323,6 +328,9 @@ StartMacroWithMode(mode := "fish") {
             StartMacroMouseTip("작살총 ON")
         return Macro.cycleEnabled
     }
+
+    if mode = "terminus"
+        return StartTerminusMacro()
 
     ; default: fish
     if (!IsAnythingEquipped()) {

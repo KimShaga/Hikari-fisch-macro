@@ -1,116 +1,103 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Pack a release zip without modifying personal AppData settings.
-
+  Pack the current working tree, including new modules, into a source release.
 .DESCRIPTION
-  - Preserves all personal settings, configs and logs
-  - Zips this project folder with fixed 1980-01-01 timestamps (no local metadata)
-  - Output: sibling folder "Hikari's Edited Fisch Macro <version>.zip"
+  Uses version.txt for the release name and checks the in-app changelog.
+  Leaves personal AppData untouched. By default the ZIP is next to the project.
 #>
 [CmdletBinding()]
 param(
-    [switch]$SkipWipe,
+    [switch]$SkipWipe,  # Retained for existing callers. No settings are erased.
     [string]$OutDir
 )
-
-$ErrorActionPreference = "Stop"
-
-$ProjectRoot = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-$VersionPath = Join-Path $ProjectRoot "version.txt"
-if (!(Test-Path -LiteralPath $VersionPath)) {
-    throw "version.txt not found: $VersionPath"
-}
-$Version = (Get-Content -LiteralPath $VersionPath -Raw).Trim()
-if ([string]::IsNullOrWhiteSpace($Version)) {
-    throw "version.txt is empty"
-}
-
+$ErrorActionPreference = 'Stop'
+$ProjectRoot = $PSScriptRoot
 $FolderName = Split-Path -Leaf $ProjectRoot
+$Version = (Get-Content -LiteralPath (Join-Path $ProjectRoot 'version.txt') -Raw -Encoding UTF8).Trim()
+if ($Version -cnotmatch '^v\d+\.\d+\.\d+$') {
+    throw 'Expected vMAJOR.MINOR.PATCH in version.txt'
+}
+$History = Get-Content -LiteralPath (Join-Path $ProjectRoot 'shared\HikariChangelog.ahk') -Raw -Encoding UTF8
+$Latest = [regex]::Match($History, '(?m)^\s*"(v\d+\.\d+\.\d+)\s').Groups[1].Value
+if ($Latest -cne $Version) {
+    throw "Changelog header ($Latest) and version.txt ($Version) must agree."
+}
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
     $OutDir = Split-Path -Parent $ProjectRoot
 }
+$OutDir = (Resolve-Path -LiteralPath $OutDir).ProviderPath
 $ZipPath = Join-Path $OutDir ("{0} {1}.zip" -f $FolderName, $Version)
+$FixedTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
 
-$FixedTime = [datetime]::new(1980, 1, 1, 0, 0, 0, [DateTimeKind]::Unspecified)
+# Ship runtime data and test fixtures explicitly. Do not collect a developer's
+# settings, .env files, dumps, backups, or ZIPs from earlier releases.
+$Files = [Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
+foreach ($File in 'Main_fisch.ahk','version.txt','README.md','LICENSE','NOTICE','pack-release.bat','pack-release.ps1','START-HERE.txt') {
+    $Source = Get-Item -LiteralPath (Join-Path $ProjectRoot $File)
+    if ($Source.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked source: $File" }
+    $Files.Add($File, $Source.FullName)
+}
+$Patterns = @{
+    images   = '\.png$'
+    library  = '\.ahk$'
+    shared   = '\.ahk$'
+    ui       = '\.ahk$'
+    settings = '^settings/(offsets\.json|resilience\.tsv|[^/]+\.md)$'
+    tools    = '^tools/[^/]+\.(py|ahk)$'
+    tests    = '^tests/([^/]+\.(ahk|ps1|md|png)|fixtures/([^/]+\.(txt|csv)|cinder-boots\.zip))$'
+}
+foreach ($Dir in $Patterns.Keys) {
+    $SourceDir = Get-Item -LiteralPath (Join-Path $ProjectRoot $Dir)
+    if ($SourceDir.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked folder: $Dir" }
+    foreach ($File in (Get-ChildItem -LiteralPath $SourceDir.FullName -Recurse -File)) {
+        $Rel = $File.FullName.Substring($ProjectRoot.Length+1).Replace('\','/')
+        if ($Rel -match '(^|/)(\.|__pycache__/|node_modules/|backups?/|bin/|obj/)' -or $Rel -notmatch $Patterns[$Dir]) { continue }
+        if ($File.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked source: $Rel" }
+        $Files.Add($Rel, $File.FullName)
+    }
+}
+foreach ($Required in 'settings/offsets.json','settings/resilience.tsv','shared/Fish.ahk','ui/Gui.ahk','library/JSON.ahk') {
+    if (!$Files.ContainsKey($Required)) { throw "Missing release file: $Required" }
+}
 
-Write-Host "== Hikari release pack =="
-Write-Host "Project : $ProjectRoot"
-Write-Host "Version : $Version"
-Write-Host "Output  : $ZipPath"
-
-Write-Host "Personal AppData settings are preserved."
-
+# Build before replacing an existing archive. Only the member timestamps are
+# normalized so Windows Explorer still shows when this ZIP was created.
 Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-
-$Staging = Join-Path ([System.IO.Path]::GetTempPath()) ("hikari-pack-" + [guid]::NewGuid().ToString("n"))
-$StagingRoot = Join-Path $Staging $FolderName
-New-Item -ItemType Directory -Path $StagingRoot -Force | Out-Null
-
+$Buffer = [IO.MemoryStream]::new()
 try {
-    # Copy project; skip this script's own staging leftovers and common junk
-    $excludeNames = @(
-        ".git", ".vs", ".vscode", ".idea",
-        "node_modules", "__pycache__", ".swarm", ".hive-mind"
-    )
-    Get-ChildItem -LiteralPath $ProjectRoot -Force | ForEach-Object {
-        if ($excludeNames -contains $_.Name) { return }
-        if ($_.Name -like "*.zip") { return }
-        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $StagingRoot $_.Name) -Recurse -Force
-    }
-
-    Get-ChildItem -LiteralPath $StagingRoot -Recurse -Force | ForEach-Object {
-        $_.CreationTime = $FixedTime
-        $_.LastWriteTime = $FixedTime
-        $_.LastAccessTime = $FixedTime
-    }
-
-    if (Test-Path -LiteralPath $ZipPath) {
-        Remove-Item -LiteralPath $ZipPath -Force
-    }
-
-    $fs = [System.IO.File]::Open($ZipPath, [System.IO.FileMode]::CreateNew)
+    $Archive = [IO.Compression.ZipArchive]::new($Buffer, [IO.Compression.ZipArchiveMode]::Create, $true, [Text.UTF8Encoding]::new($false))
     try {
-        $zip = New-Object System.IO.Compression.ZipArchive(
-            $fs,
-            [System.IO.Compression.ZipArchiveMode]::Create,
-            $false
-        )
-        try {
-            foreach ($f in (Get-ChildItem -LiteralPath $Staging -Recurse -File -Force)) {
-                $rel = $f.FullName.Substring($Staging.Length).TrimStart("\", "/")
-                $entryName = ($rel -replace "\\", "/")
-                $entry = $zip.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Optimal)
-                $entry.LastWriteTime = [DateTimeOffset]$FixedTime
-                $out = $entry.Open()
-                try {
-                    $ins = [System.IO.File]::OpenRead($f.FullName)
-                    try { $ins.CopyTo($out) } finally { $ins.Dispose() }
-                } finally { $out.Dispose() }
-            }
-        } finally {
-            $zip.Dispose()
+        foreach ($Item in $Files.GetEnumerator()) {
+            $Entry = $Archive.CreateEntry("$FolderName/$($Item.Key)", [IO.Compression.CompressionLevel]::Optimal)
+            $Entry.LastWriteTime = $FixedTime
+            $Target = $Entry.Open()
+            try {
+                $InputStream = [IO.File]::OpenRead($Item.Value)
+                try { $InputStream.CopyTo($Target) } finally { $InputStream.Dispose() }
+            } finally { $Target.Dispose() }
         }
-    } finally {
-        $fs.Dispose()
+    } finally { $Archive.Dispose() }
+    $Buffer.Position = 0
+    $Check = [IO.Compression.ZipArchive]::new($Buffer, [IO.Compression.ZipArchiveMode]::Read, $true)
+    try {
+        if ($Check.Entries.Count -ne $Files.Count) { throw 'Unexpected ZIP entry count' }
+        foreach ($Entry in $Check.Entries) {
+            $Rel = $Entry.FullName.Substring($FolderName.Length+1)
+            if (!$Files.ContainsKey($Rel) -or $Entry.Length -ne (Get-Item -LiteralPath $Files[$Rel]).Length) {
+                throw "Unexpected release entry: $Rel"
+            }
+        }
+    } finally { $Check.Dispose() }
+    if ((Test-Path -LiteralPath $ZipPath) -and ((Get-Item -LiteralPath $ZipPath).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Refusing to overwrite a linked archive.'
     }
-
-    $zi = Get-Item -LiteralPath $ZipPath
-    $zi.CreationTime = $FixedTime
-    $zi.LastWriteTime = $FixedTime
-    $zi.LastAccessTime = $FixedTime
-
-    $entryCount = 0
-    $zr = [System.IO.Compression.ZipFile]::OpenRead($ZipPath)
-    try { $entryCount = $zr.Entries.Count } finally { $zr.Dispose() }
-
-    Write-Host "Done."
-    Write-Host ("Zip     : {0} ({1:N0} bytes, {2} entries)" -f $ZipPath, $zi.Length, $entryCount)
-    Write-Host "Timestamps normalized to 1980-01-01"
-}
-finally {
-    if (Test-Path -LiteralPath $Staging) {
-        Remove-Item -LiteralPath $Staging -Recurse -Force
-    }
-}
+    [IO.File]::WriteAllBytes($ZipPath, $Buffer.ToArray())
+} finally { $Buffer.Dispose() }
+Write-Host ("{0} ({1:N0} bytes, {2} files)" -f $ZipPath, (Get-Item -LiteralPath $ZipPath).Length, $Files.Count)
+$Hasher = [Security.Cryptography.SHA256]::Create()
+try {
+    $SavedZip = [IO.File]::OpenRead($ZipPath)
+    try { $Digest = $Hasher.ComputeHash($SavedZip) } finally { $SavedZip.Dispose() }
+} finally { $Hasher.Dispose() }
+Write-Host ("SHA256 {0}" -f [BitConverter]::ToString($Digest).Replace('-', ''))

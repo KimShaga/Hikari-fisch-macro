@@ -101,10 +101,12 @@ Initialize() {
 
     UpdateRobloxUiState()
 
-    SetTimer(MacroLoop, MAIN["update_rate"])
+    ; Legacy cadence for casting and special modes. A normal hook enters its
+    ; own high-resolution loop immediately, independent of imported presets.
+    SetTimer(MacroLoop, Max(1, MAIN["update_rate"]))
     SetTimer(() => RobloxAttachWatcher(), ATTACH_WATCHER_INTERVAL_MS)
     SetTimer(() => RodWatcher(), ROD_WATCH_INTERVAL_MS)
-    SetTimer(() => HuntDetectWatcher(), HUNT_DETECT_INTERVAL_MS)
+    SetTimer(() => Macro.reelSession ? 0 : HuntDetectWatcher(), HUNT_DETECT_INTERVAL_MS)
 }
 
 ; Keeps the "Rod Equipped" label live after the initial rod has been committed: re-reads
@@ -114,9 +116,9 @@ Initialize() {
 ; undo that settle. Self-gates cheaply (ROD check, then attach/Fisch checks) so it's a
 ; no-op on the menu, in the tray, or before we're in a game.
 RodWatcher() {
-    global ROD, g_GuiSizing
+    global Macro, ROD, g_GuiSizing
 
-    if (IsSet(g_GuiSizing) && g_GuiSizing)
+    if Macro.reelSession || (IsSet(g_GuiSizing) && g_GuiSizing)
         return
 
     if (ROD = "")
@@ -153,6 +155,14 @@ RobloxAttachWatcher() {
         return
     if (IsSet(g_GuiSizing) && g_GuiSizing)
         return
+
+    ; The active reel already checks the foreground window and its GUI tree.
+    ; Keep the process health check, defer window enumeration and UI scans.
+    if Macro.reelSession {
+        if !IsRobloxProcessHandleAlive() || !ProbeDataModelAlive()
+            InterruptNormalReel()
+        return
+    }
 
     UpdateRobloxUiState()
 

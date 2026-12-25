@@ -24,7 +24,7 @@
 
 1. [AutoHotkey v2](https://www.autohotkey.com/) 설치
 2. Roblox에서 **Fisch** 접속
-3. `Main.ahk` 실행
+3. `Main_fisch.ahk` 실행
 
 설정·오프셋 캐시 등은 `%APPDATA%\OpenMacro\XTernal`에 저장됩니다.
 
@@ -37,9 +37,20 @@
 ## 이 포크에서 달라진 점
 
 - GUI 개선
+- [직접 낚시 로그와 낚시 GUI 딥 덤프](settings/fishing-recording.md)
+- [Terminus 시련 전용 모드와 25단계 어종별 Resilience](settings/terminus.md)
+- [왼쪽 벽에 멈춘 릴 복구와 로그 확인](settings/reel-wall.md)
+- [크라켄 공격 후 입력 복구](settings/terminus.md#크라켄-공격-후-입력-복구)
+- [어종·변이·무게 표시와 실측 Resilience에 따른 릴 제어](settings/resilience.md)
+- [레퀴엠의 누르기·놓기 보너스와 릴 추적](settings/requiem.md)
 - 안정성 강화
 - 인챈트, 감정, 헌트 감지 기능
-- 노이즈 폼, 할리벗 하푼, 스텔라웨이브 기믹 수행 기능
+- [할리벗 하푼의 물고기·착탄 지점 동시 조준과 실시간 상태 표시](settings/halibut.md)
+- [Oppressor 1·2차 자동 패링과 판정 로그](settings/oppressor.md)
+- [블랙 페어리 자동 심판과 우클릭 판정 로그](settings/black-fairy.md)
+- [작살총 수동 발사 후 PULL 자동 클릭과 위치·클릭·진행률 로그](settings/harpoon-gun.md)
+- [노이즈 폼의 레이저 시각 자동 측정과 정답 구역 이동](settings/noiseform.md)
+- 스텔라웨이브 기믹 수행 기능
 - 럴러바이 모드 자동 감지 및 낚시 수행
 - 그 외 여러가지
 

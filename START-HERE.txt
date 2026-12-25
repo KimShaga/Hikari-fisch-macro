@@ -1,0 +1,50 @@
+﻿Hikari's Edited Fisch Macro 사용 안내
+
+1. Windows에서 ZIP 전체를 쓰기 가능한 폴더에 압축 해제하세요.
+2. AutoHotkey v2 64비트를 설치하세요. https://www.autohotkey.com/
+3. Roblox에서 Fisch에 접속한 뒤 Main_fisch.ahk를 실행하세요.
+4. 낚싯대를 장착하고 Roblox 창에서 F1을 누르면 시작합니다. 다시 누르면 정지합니다.
+   기본 새로고침 키는 F4입니다. 단축키를 바꿨다면 설정 탭의 값을 따르세요.
+
+설정은 %APPDATA%\OpenMacro\XTernal에 저장됩니다.
+현재 버전은 version.txt에서, 기능별 설명은 README.md와 settings 폴더에서 확인할 수 있습니다.
+pack-release 파일은 배포 ZIP을 만드는 도구입니다. 게임 실행에는 필요하지 않습니다.
+
+호환성 안내
+Roblox 빌드와 오프셋 버전이 직접 판독기가 지원하는 버전과 일치할 때만 Resilience를 읽습니다.
+v0.8.0에 동봉된 오프셋과 판독기 지원 버전은 서로 다릅니다. 이 경우 일반 낚시에서는
+물고기와 바의 위치, 속도를 바탕으로 추적합니다. 자세한 내용은 settings\resilience.md에 있습니다.
+
+라이선스와 저작권
+LICENSE와 NOTICE를 함께 보관하세요. 아래는 NOTICE 원문입니다.
+
+OpenMacro XTernal
+Copyright (c) 2026 (@anorexc).
+
+This product includes software developed by the OpenMacro XTernal project.
+
+Licensed under the GNU Affero General Public License, version 3.0 only
+(AGPL-3.0-only). See the LICENSE file in the project root for the full terms,
+or https://www.gnu.org/licenses/agpl-3.0.txt.
+
+ATTRIBUTION REQUIREMENT
+-----------------------
+Any redistribution, deployment, or derivative work — in source or object form,
+and including use over a network (AGPL-3.0 section 13) — MUST:
+  - retain this NOTICE file and reproduce its contents in accompanying
+    documentation and/or a user-visible "About"/"Credits" location;
+  - retain all copyright, license, and authorship notices present in the
+    source files; and
+  - make the complete Corresponding Source of the deployed/derived version
+    available under AGPL-3.0.
+
+The absence of a LICENSE or NOTICE file alongside this code does NOT waive any
+rights and does NOT place the code in the public domain; it indicates the
+notices were removed in violation of the license.
+
+THIRD-PARTY COMPONENTS
+----------------------
+The contents of the library/ directory are third-party works and are the
+property of their respective authors, licensed under their own terms. The
+copyright and license notices above apply ONLY to the original OpenMacro
+XTernal source (Main.ahk, shared/, ui/) and NOT to those third-party files.

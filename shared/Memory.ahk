@@ -288,6 +288,8 @@ OffsetRenameMap() {
         ["VisualEngine",   "Dimensions",         "VisualEngineDimensions"],
         ["DataModel",      "PlaceId",            "PlaceId"],
         ["Player",         "LocalPlayer",        "LocalPlayer"],
+        ["Player",         "ModelInstance",      "PlayerCharacter"],
+        ["Player",         "UserId",             "PlayerUserId"],
         ["Instance",       "Name",               "Name"],
         ["Instance",       "NameContainer",      "NameContainer"],
         ["Instance",       "ClassDescriptor",    "ClassDescriptor"],
@@ -328,6 +330,8 @@ ResetRobloxAttachmentState() {
     global g_CachedWorkspaceRoot, g_CachedWorldConfig, g_CachedHotbarGui
     global g_CachedServerEvent, g_CachedServerEventAt
 
+    InterruptNormalReel()
+
     g_CachedDataModel := 0
     g_CachedLocalPlayer := 0
     g_CachedPlayerGui := 0
@@ -341,6 +345,13 @@ ResetRobloxAttachmentState() {
     }
 
     if (IsSet(Macro) && Macro) {
+        if Macro.phase = "HARPOON"
+            StopHarpoonMacro(true,"detached")
+        Macro.rodState.Reset()
+        Macro.castGuardAt := 0
+        Macro.ActivatedUiNav := false
+        Macro.uiNavReadyAt := 0
+        Macro.reelObservation := 0
         Macro.appraiseSubvaluesAddr := 0
         Macro.appraiseLastClickAt := 0
         Macro.appraiseWaitStartedAt := 0
@@ -982,7 +993,7 @@ NormalizeRodDisplayText(text) {
 }
 
 IsNoiseformRodText(text) {
-    return InStr(StrLower(NormalizeRodDisplayText(text)), "noiseform") ? true : false
+    return !!RegExMatch(NormalizeRodDisplayText(text), "i)\bnoise[\s_-]*form\b")
 }
 
 HasNoiseformHotbarRod() {
@@ -1001,9 +1012,10 @@ HasStellarwaveHotbarRod() {
 
 ; Starforged Spirit Halibut Harpoon — random ! warning; bar must cover fish+warn together
 IsHalibutHarpoonRodText(text) {
-    n := StrLower(NormalizeRodDisplayText(text))
-    ; Prefer "halibut" so normal Harpoon gun mode is not confused with this rod.
-    return InStr(n, "halibut") ? true : false
+    ; Accept enchant prefixes and multi-line labels, but not a caught
+    ; Halibut or the separately controlled Harpoon Gun.
+    n := RegExReplace(NormalizeRodDisplayText(text), "[\s_-]+", " ")
+    return !!RegExMatch(n, "i)\bhalibut harpoon\b(?! gun\b)")
 }
 
 HasHalibutHarpoonHotbarRod() {
@@ -1048,7 +1060,9 @@ HasLullabyHotbarRod() {
 }
 
 IsRequiemRodText(text) {
-    return InStr(StrLower(NormalizeRodDisplayText(text)), "requiem") ? true : false
+    ; Enchants precede the rod. Ignore other labels such as Requiem of the Husk.
+    name := NormalizeRodDisplayText(text)
+    return !!RegExMatch(name, "i)(?:^|\s)Requiem\z") && !RegExMatch(name, "i)^For\s+Requiem\z")
 }
 
 HasRequiemHotbarRod() {
@@ -1065,10 +1079,19 @@ ExtractPureRodName(text) {
     if (cleanText = "")
         return ""
 
+    if IsRequiemRodText(cleanText)
+        return "Requiem"
+
     for _, rodName in GetKnownRodNames() {
-        if (InStr(cleanText, rodName))
+        ; Validate the complete label before discarding its suffix.
+        if rodName = "Noiseform" {
+            if IsNoiseformRodText(cleanText)
+                return rodName
+        } else if InStr(cleanText, rodName) && (!InStr(rodName, "Halibut") || IsHalibutHarpoonRodText(cleanText))
             return rodName
     }
+    if IsHalibutHarpoonRodText(cleanText)
+        return "Halibut Harpoon"
 
     for _, line in StrSplit(cleanText, "`n") {
         line := Trim(line)

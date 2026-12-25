@@ -1,4 +1,4 @@
-; ============================================================================
+﻿; ============================================================================
 ;  Hikari — Humpback Whale spawn helper (Clearcast / Smokescreen alternate)
 ; ============================================================================
 #Requires AutoHotkey v2.0
@@ -25,13 +25,13 @@ IsHumpbackWhaleMigrationLiveBanner() {
     return false
 }
 
-IsHumpbackWhalePoolPresent() {
+GetHumpbackWhalePoolInstance() {
     try {
-        fishing := GetFishingZonesFolder()
+        fishing := GetFishingZonesFolder(true)
         if (fishing) {
             part := FindChildByNameCI(fishing, "Humpback Whale Pool")
             if (part)
-                return true
+                return part
         }
     } catch {
     }
@@ -59,7 +59,7 @@ ClearHumpbackSpawnRuntime() {
     Macro.humpbackSpawnUsedAt := 0
     Macro.humpbackSpawnAttempt := 0
     Macro.humpbackSpawnHadBanner := false
-    Macro.humpbackSpawnHadPool := false
+    Macro.humpbackSpawnPoolInstance := 0
 }
 
 StartHumpbackSpawnCycle() {
@@ -82,9 +82,9 @@ StartHumpbackSpawnCycle() {
     Macro.humpbackSpawnWaitUntil := 0
     ; 이미 떠 있는 배너/풀은 무시하고, 새로 뜰 때만 완료
     Macro.humpbackSpawnHadBanner := IsHumpbackWhaleMigrationLiveBanner()
-    Macro.humpbackSpawnHadPool := IsHumpbackWhalePoolPresent()
+    Macro.humpbackSpawnPoolInstance := GetHumpbackWhalePoolInstance()
     status := "시작 — Clearcast ↔ Smokescreen 연타`n새 Humpback Whale Migration 대기"
-    if (Macro.humpbackSpawnHadBanner || Macro.humpbackSpawnHadPool)
+    if (Macro.humpbackSpawnHadBanner || Macro.humpbackSpawnPoolInstance)
         status .= "`n(기존 소환은 무시 — 다음 소환까지 연타)"
     SetHumpbackSpawnStatus(status)
     UpdateMacroStatus(GetMacroDisplayStatus(), "---", "---")
@@ -137,20 +137,20 @@ UpdateHumpbackSpawnPhase() {
         return
 
     banner := IsHumpbackWhaleMigrationLiveBanner()
-    pool := IsHumpbackWhalePoolPresent()
+    pool := GetHumpbackWhalePoolInstance()
 
     ; 없어지면 다시 감지 가능하도록 무장
     if (!banner)
         Macro.humpbackSpawnHadBanner := false
     if (!pool)
-        Macro.humpbackSpawnHadPool := false
+        Macro.humpbackSpawnPoolInstance := 0
 
-    ; rising edge: 시작 시점엔 없다가 새로 생김
+    ; Detect new banners and replacement pool instances between scans.
     newBanner := banner && !Macro.humpbackSpawnHadBanner
-    newPool := pool && !Macro.humpbackSpawnHadPool
+    newPool := pool && pool != Macro.humpbackSpawnPoolInstance
     if (newBanner || newPool) {
         Macro.humpbackSpawnHadBanner := banner
-        Macro.humpbackSpawnHadPool := pool
+        Macro.humpbackSpawnPoolInstance := pool
         loc := ""
         try loc := ResolveHumpbackWhaleLocation()
         catch {
@@ -165,7 +165,7 @@ UpdateHumpbackSpawnPhase() {
     if (banner)
         Macro.humpbackSpawnHadBanner := true
     if (pool)
-        Macro.humpbackSpawnHadPool := true
+        Macro.humpbackSpawnPoolInstance := pool
 
     name := Macro.humpbackSpawnNext
     if (name = "")

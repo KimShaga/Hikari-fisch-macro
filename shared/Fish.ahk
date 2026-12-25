@@ -21,9 +21,30 @@
 ;  Closed-source, proprietary, or uncredited reuse is NOT permitted.
 ; ============================================================================
 #Requires AutoHotkey v2.0
+#Include NormalReel.ahk
+#Include RequiemReel.ahk
+#Include KrakenRecovery.ahk
+#Include ReelWallRecovery.ahk
+#Include HalibutReel.ahk
+#Include HalibutWarning.ahk
+#Include NoiseformReel.ahk
+#Include NoiseformBeam.ahk
+#Include ActiveReel.ahk
+#Include ReelClock.ahk
+#Include ReelStream.ahk
+#Include FishingHud.ahk
+#Include TerminusFishing.ahk
 
 ClearMacroPhaseCache() {
     global Macro
+    InterruptNormalReel()
+    if Macro.phase = "HARPOON"
+        StopHarpoonMacro()
+    Macro.ActivatedUiNav := false
+    Macro.uiNavReadyAt := 0
+    Macro.rodState.Reset()
+    Macro.castGuardAt := 0
+    Macro.reelObservation := 0
     Macro.reelGuiAddr := 0
     Macro.reelBarAddr := 0
     Macro.fishAddr := 0
@@ -56,6 +77,15 @@ CreateFishingMacro() {
         castStartedAt: 0,
         castReleasedAt: 0,
         castBarSeen: false,
+        castGuardAt: 0,
+        rodState: RodState(),
+        reelObservation: 0,
+        reelSession: 0,
+        harpoon: 0,
+        terminusEnabled: false,
+        terminusStart: 1,
+        terminus: 0,
+        terminusSummary: "",
         fishingLostAt: 0,
         completionReached: false,
         outcomeResolved: false,
@@ -67,6 +97,7 @@ CreateFishingMacro() {
         lastShakedAt: 0,
         lastActionAt: 0,
         ActivatedUiNav: false,
+        uiNavReadyAt: 0,
         cycleEnabled: false,
         totemState: "IDLE",
         totemRetryCount: 0,
@@ -89,7 +120,7 @@ CreateFishingMacro() {
         humpbackSpawnUsedAt: 0,
         humpbackSpawnAttempt: 0,
         humpbackSpawnHadBanner: false,
-        humpbackSpawnHadPool: false,
+        humpbackSpawnPoolInstance: 0,
         reelGuiAddr: 0,
         reelBarAddr: 0,
         fishAddr: 0,
@@ -163,7 +194,9 @@ CreateFishingMacro() {
 }
 
 ResolveCastThreshold() {
-    global MAIN
+    global MAIN, Controller
+    if Controller is NormalFishingController && Controller.useOrdinaryPreset
+        return NormalFishingController.castPower
     switch MAIN["cast_mode"] {
         case "short":  return 2.0
         case "custom": return Max(2.0, Min(100.0, MAIN["cast_power_custom"] + 0.0))
@@ -172,19 +205,20 @@ ResolveCastThreshold() {
 }
 
 InitializeCastCycle() {
-    global Macro, MAIN
+    global Macro, MAIN, Controller, H_PROCESS
 
-    if (!Macro.ActivatedUiNav) {
-        SendInput("\")
-        Macro.ActivatedUiNav := true
-        Sleep(50)
+    ; Resolve the controller once before casting, outside the 1 ms reel loop.
+    Macro.reelObservation := 0
+    if Controller is NormalFishingController && H_PROCESS {
+        Macro.reelObservation := ActiveReel()
+        try Macro.reelObservation.ControllerTable()
     }
-
     Macro.powerPercent := ""
     Macro.progressPercent := ""
     Macro.castStartedAt := A_TickCount
     Macro.castReleasedAt := 0
     Macro.castBarSeen := false
+    Macro.castGuardAt := 0
     Macro.fishingLostAt := 0
     Macro.completionReached := false
     Macro.outcomeResolved := false
@@ -194,16 +228,17 @@ InitializeCastCycle() {
     Macro.lastActionAt := 0
     Macro.powerBarAddr := 0
     Macro.castThreshold := ResolveCastThreshold()
-    Macro.castWaitTimeoutMs := MAIN["cast_timeout_ms"] + 0
+    ordinary := Controller is NormalFishingController && Controller.useOrdinaryPreset
+    Macro.castWaitTimeoutMs := ordinary ? NormalFishingController.castTimeoutMs : MAIN["cast_timeout_ms"] + 0
     Macro.fishingEndGraceMs := 100
-    Macro.shakingIntervalMs := MAIN["shake_interval_ms"]
+    Macro.shakingIntervalMs := ordinary ? NormalFishingController.shakeMs : MAIN["shake_interval_ms"]
     Macro.phase := "CASTING"
 
     UpdateMacroStatus("CASTING", "---", "---")
 }
 
 MacroLoop() {
-    global Macro, g_GuiSizing
+    global Macro, Controller, g_GuiSizing
 
     if (IsSet(g_GuiSizing) && g_GuiSizing)
         return
@@ -219,6 +254,11 @@ MacroLoop() {
     if (!Macro.cycleEnabled) {
         if (Macro.phase = "DONE" || Macro.phase = "FAILED")
             StopMacroCycle("OFF")
+        return
+    }
+
+    if Macro.terminus {
+        TickTerminus(Macro.terminus)
         return
     }
 
@@ -265,17 +305,23 @@ MacroLoop() {
     }
 
     if (Macro.phase = "HARPOON") {
-        if (!Macro.cycleEnabled || !IsHarpoonUseEnabled()) {
-            StopHarpoonMacro()
-            return
-        }
-        UpdateMacroStatus("작살총", "---", "---")
+        TickHarpoonMacro()
         return
     }
 
+    ; Check the HUD before switching equipment at a supposed cast boundary.
+    ; Pass the same snapshot to the cast controller instead of scanning twice.
+    hud := 0
+    if Macro.totemState = "IDLE" && IsAutoTotemBoundary() {
+        owner := Controller
+        hud := ReadCastHud()
+        if !Macro.cycleEnabled || Controller != owner || Macro.phase != "CASTING"
+            return
+    }
+    busyFishing := hud && hud.Busy()
     if (Macro.phase != "APPRAISE" && Macro.phase != "GP_APPRAISE" && Macro.phase != "TREASURE_APPRAISE"
         && Macro.phase != "ENCHANT" && Macro.phase != "GP_ENCHANT"
-        && Macro.phase != "HUMPBACK_SPAWN"
+        && Macro.phase != "HUMPBACK_SPAWN" && !busyFishing
         && UpdateAutoTotem()) {
         UpdateMacroStatus(GetMacroDisplayStatus(), "---", "---")
         UpdateBuffStatusUi(false)
@@ -284,7 +330,7 @@ MacroLoop() {
 
     if (Macro.phase != "APPRAISE" && Macro.phase != "GP_APPRAISE" && Macro.phase != "TREASURE_APPRAISE"
         && Macro.phase != "ENCHANT" && Macro.phase != "GP_ENCHANT"
-        && Macro.phase != "HUMPBACK_SPAWN"
+        && Macro.phase != "HUMPBACK_SPAWN" && !busyFishing
         && UpdateAutoBuffItems()) {
         UpdateMacroStatus(GetMacroDisplayStatus(), "---", "---")
         UpdateBuffStatusUi(true)
@@ -292,14 +338,11 @@ MacroLoop() {
     }
 
     switch Macro.phase {
-        case "CASTING":
-            UpdateCastingPhase()
-        case "CASTED":
-            UpdateCastedPhase()
-        case "SHAKE":
-            UpdateShakePhase()
+        case "CASTING", "CASTED", "SHAKE":
+            UpdateCastPhase(hud)
         case "FISHING":
-            UpdateFishingPhase()
+            if !(Controller is NormalFishingController)
+                UpdateFishingPhase()
         case "TRANQUILITY":
             UpdateTranquilityPhase()
         case "LULLABY":
@@ -326,6 +369,11 @@ MacroLoop() {
         case "OFF":
     }
 
+    ; Enter immediately on the hook tick. Keep casting, gimmicks, webhooks and
+    ; background maintenance on their existing timers.
+    if Macro.phase = "FISHING" && Controller is NormalFishingController
+        RunNormalReel(Controller)
+
     UpdateMacroStatus(
         GetMacroDisplayStatus(),
         (Macro.powerPercent = "" ? "---" : Macro.powerPercent "%"),
@@ -337,7 +385,7 @@ MacroLoop() {
         SendSummaryWebhook()
 }
 
-StartMacroCycle() {
+StartMacroCycle(trial := 0) {
     global Macro, Controller, ROD, WebhookSession, Dreambreaker
 
     if (Macro.phase = "OFF") {
@@ -357,47 +405,80 @@ StartMacroCycle() {
     if (IsSet(Controller) && IsObject(Controller) && Controller is StellarwaveController)
         Controller.StopFastScanner()
 
-    if (IsTranquilityRodText(ROD))
+    ; A trial can be armed while the player is holding the stone.
+    rodText := trial && trial.rod != "" && ReelResilience.tables["rod"].Has(trial.rod) ? trial.rod : ROD
+    Dreambreaker := IsDreambreakerRodText(rodText)
+    if (IsTranquilityRodText(rodText))
         Controller := TranquilityController()
-    else if (IsLullabyRodText(ROD))
+    else if (IsLullabyRodText(rodText))
         Controller := LullabyController()
-    else if (IsPinionRodText(ROD))
+    else if (IsPinionRodText(rodText))
         Controller := PinionController()
-    else if (IsBellonaRodText(ROD))
+    else if (IsBellonaRodText(rodText))
         Controller := BellonaController()
-    else if (IsRequiemRodText(ROD))
+    else if (IsRequiemRodText(rodText))
         Controller := RequiemController()
-    else if (IsNoiseformRodText(ROD))
+    else if (IsNoiseformRodText(rodText))
         Controller := NoiseformController()
-    else if (IsHalibutHarpoonRodText(ROD))
+    else if (IsHalibutHarpoonRodText(rodText))
         Controller := HalibutHarpoonController()
-    else if (IsStellarwaveRodText(ROD))
+    else if OppressorHud.Matches(rodText)
+        Controller := OppressorController()
+    else if BlackFairyHud.Matches(rodText)
+        Controller := BlackFairyController()
+    else if (IsStellarwaveRodText(rodText))
         Controller := StellarwaveController()
-    else
+    else if (Dreambreaker)
         Controller := FishingController()
-	Dreambreaker := IsDreambreakerRodText(ROD)
+    else
+        Controller := NormalFishingController()
     ReleaseMouse()
     ReleaseRightMouse()
     Controller.Reset()
     EnsureMacroRuntimeDefaults()
-    ; Mid-session start: already reeling / minigame → skip cast and join the catch.
-    if (TrySyncIntoActiveCatchPhase())
+    Macro.rodState.Reset()
+    Macro.castGuardAt := 0
+    if trial {
+        Macro.terminus := trial
+        Macro.phase := "TERMINUS_WAIT"
+        Macro.reelObservation := trial
+        Macro.progressPercent := ""
+        Macro.completionReached := false
+        UpdateMacroStatus(GetMacroDisplayStatus())
+        return
+    }
+    owner := Controller
+    hud := ReadCastHud()
+    if !Macro.cycleEnabled || Controller != owner || TrySyncIntoActiveCatchPhase(hud)
         return
 
-    ; Finish an active catch before switching to a relic for auto-charge.
-    ; With no catch in progress, keep charging before the next cast.
-    if (MaybeStartAutoSovereignChargeFromFishing())
+    ; A cast may already be in progress when the hotkey is pressed.
+    if !hud.Busy() && MaybeStartAutoSovereignChargeFromFishing()
         return
 
     InitializeCastCycle()
+    if hud.phase = "SHAKE" && Controller = owner
+        UpdateCastPhase(hud)
 }
 
 StopMacroCycle(nextPhase := "OFF") {
     global Macro, Controller
 
+    if trial := Macro.terminus {
+        Macro.cycleEnabled := false
+        Macro.terminus := 0
+        nextPhase := "OFF"
+        Macro.terminusSummary := trial.result != "" ? trial.result : "시련 중지 · " trial.Label()
+        trial.Log(Macro.terminusSummary)
+        ReleaseAllFishingMouse(true)
+    }
+    Macro.reelSession := 0
+    Macro.rodState.Reset()
+    Macro.castGuardAt := 0
     finalProgress := Macro.progressPercent
+    Macro.reelObservation := 0
 
-    ReleaseMouse()
+    ReleaseMouse(Controller is NormalFishingController)
     ReleaseRightMouse()
     Controller.Reset()
 
@@ -442,6 +523,8 @@ StopMacroCycle(nextPhase := "OFF") {
 
 GetMacroDisplayStatus() {
     global Macro, Controller
+    if Macro.phase = "TERMINUS_WAIT"
+        return "시련 대기"
     if (Macro.phase = "WINDOW")
         return "창 사용"
     if (Macro.phase = "HARPOON")
@@ -913,112 +996,22 @@ CompleteAutoTotemWorkflow(success := false) {
     }
 }
 
-UpdateCastingPhase() {
-    global Macro, MAIN
-
-    Macro.progressPercent := ""
-
-    ; Fishing already started (first cast race, or macro toggled mid-reel).
-    if (TrySyncIntoActiveCatchPhase())
-        return
-
-    cycleStartDelayMs := GetCycleStartDelayMs()
-    if (cycleStartDelayMs > 0 && (A_TickCount - Macro.castStartedAt) < cycleStartDelayMs)
-        return
-
-    if (!Macro.castStartedAt)
-        Macro.castStartedAt := A_TickCount
-
-    ; HoldMouse() no-ops once LMB is down — keep re-centering every tick.
-    EnsureFishingCursorCentered()
-
-    resolved := ResolvePowerBarPath()
-    if (!resolved.bar) {
-        Macro.powerPercent := "---"
-
-        ; Re-check catch UI every tick while power bar is missing.
-        if (TrySyncIntoActiveCatchPhase())
-            return
-
-        ; Past cast timeout with no bar: re-equip / recast (or stop). Do this
-        ; BEFORE the early SHAKE jump so rod-unequipped / missed-bar cases still
-        ; honor "타임아웃 시 재캐스트".
-        if ((A_TickCount - Macro.castStartedAt) >= Macro.castWaitTimeoutMs) {
-            HandleCastTimeout()
-            return
-        }
-
-        ; No power bar for a while: likely already cast / waiting for bite.
-        ; Sitting on LMB here is what "stuck on CASTING" feels like.
-        castAbsentBarToShakeMs := 2500
-        if (!Macro.castBarSeen && (A_TickCount - Macro.castStartedAt) >= castAbsentBarToShakeMs) {
-            ReleaseMouse()
-            Macro.castReleasedAt := A_TickCount
-            Macro.lastShakedAt := 0
-            Macro.phase := "SHAKE"
-            return
-        }
-
-        HoldMouse()
-        return
+SendShakeInput() {
+    global RBLX_PID, Macro
+    if !RBLX_PID || !WinActive("ahk_pid " RBLX_PID)
+        return false
+    ; Do not toggle UI navigation during a cast, reel or reconnect. Allow
+    ; the selection to settle and require a fresh button on the next tick.
+    if !Macro.ActivatedUiNav {
+        SendInput("\")
+        Macro.ActivatedUiNav := true
+        Macro.uiNavReadyAt := A_TickCount + 50
+        return false
     }
-
-    HoldMouse()
-
-    Macro.castBarSeen := true
-
-    percent := ReadPowerBarPercent(resolved.bar)
-    Macro.powerPercent := Format("{:.1f}", percent)
-
-    if (percent >= Macro.castThreshold) {
-        ReleaseMouse()
-        Macro.castReleasedAt := A_TickCount
-        Macro.phase := "CASTED"
-        return
-    }
-
-    if ((A_TickCount - Macro.castStartedAt) >= Macro.castWaitTimeoutMs)
-        HandleCastTimeout()
-}
-
-UpdateCastedPhase() {
-    global Macro, MAIN
-
-    Macro.powerPercent := ""
-    Macro.progressPercent := ""
-    ReleaseMouse()
-
-    if (TrySyncIntoActiveCatchPhase())
-        return
-
-    if (!Macro.castReleasedAt)
-        Macro.castReleasedAt := A_TickCount
-
-    if ((A_TickCount - Macro.castReleasedAt) < MAIN["post_cast_delay_ms"])
-        return
-
-    Macro.lastShakedAt := 0
-    Macro.phase := "SHAKE"
-}
-
-UpdateShakePhase() {
-    global Macro, MAIN
-
-    Macro.powerPercent := ""
-    Macro.progressPercent := ""
-    ReleaseMouse()
-
-    if (TrySyncIntoActiveCatchPhase())
-        return
-
-    if (!Macro.lastShakedAt || (A_TickCount - Macro.lastShakedAt) >= Macro.shakingIntervalMs) {
-        SendInput("{Enter}")
-        Macro.lastShakedAt := A_TickCount
-    }
-
-    ; Primary no-bite timeout path (cast bar wait also uses HandleCastTimeout).
-    if (Macro.castReleasedAt && (A_TickCount - Macro.castReleasedAt) >= Macro.castWaitTimeoutMs)
-        HandleCastTimeout()
+    if A_TickCount < Macro.uiNavReadyAt
+        return false
+    SendInput("{Enter}")
+    return true
 }
 
 ; Shared cast / shake timeout: count, then recast (with rod re-equip) or stop.
@@ -1087,68 +1080,43 @@ PrepareCatchPhaseEntry() {
     }
 }
 
-; Join an already-active catch/minigame. Used on macro start and while CASTING
-; so mid-fish toggles and "fishing started but still on CASTING" both recover.
-; Returns true if Macro.phase was switched to a catch phase.
-TrySyncIntoActiveCatchPhase() {
-    global Macro, ROD
+UpdateFishingPhase(stream := 0) {
+    global Macro, Controller
 
-    if (IsTranquilityRodText(ROD) && GetTranquilityLaneContainer()) {
-        ReleaseMouse()
-        ReleaseRightMouse()
-        PrepareCatchPhaseEntry()
-        Macro.phase := "TRANQUILITY"
-        return true
-    }
-
-    if (IsLullabyRodText(ROD) && (IsMetronomeActive() || (IsReelGuiVisible() && HasActiveFishingContext()))) {
-        ReleaseMouse()
-        ReleaseRightMouse()
-        PrepareCatchPhaseEntry()
-        Macro.phase := "LULLABY"
-        return true
-    }
-
-    if (IsBellonaRodText(ROD)) {
-        if (HasActiveBellonaContext() || (IsReelGuiVisible() && HasActiveFishingContext())) {
-            ReleaseMouse()
-            ReleaseRightMouse()
-            PrepareCatchPhaseEntry()
-            Macro.phase := "BELLONA"
-            return true
-        }
-        return false
-    }
-
-    ; Require BOTH visible reel and fish/playerbar. Visible-only OR cached
-    ; children-on-disabled-GUI used to yank SHAKE into FISHING and block the
-    ; cast-timeout recast path forever.
-    if (IsReelGuiVisible() && HasActiveFishingContext()) {
-        ReleaseMouse()
-        ReleaseRightMouse()
-        PrepareCatchPhaseEntry()
-        Macro.phase := "FISHING"
-        return true
-    }
-
-    return false
-}
-
-UpdateFishingPhase() {
-    global Macro, Controller, MAIN
-
+    code := Macro.rodState.Sample()
     Macro.powerPercent := ""
 
-    reelGuiVisible := IsReelGuiVisible()
-    ctx := reelGuiVisible ? GetReelBarContext() : 0
-
-    progress := GetFishingCompletionPercent()
+    if stream {
+        ctx := stream.Read()
+        if !stream.Current()
+            return
+        reelGuiVisible := stream.visible
+        progress := stream.progress
+    } else if Macro.terminus {
+        ctx := FindActiveReelContext(Macro.completionReached)
+        reelGuiVisible := !!ctx
+        progress := ReadReelCompletionPercent(ctx)
+    } else {
+        reelGuiVisible := IsReelGuiVisible()
+        ctx := reelGuiVisible ? GetReelBarContext() : 0
+        progress := GetFishingCompletionPercent()
+    }
     Macro.progressPercent := (progress = "" ? "" : Round(progress))
 
-    if (progress != "" && progress >= (MAIN["completion_threshold"] + 0.0))
+    ; Special actions can finish the fish in the same frame as the result.
+    ; Read the notification before clearing the old trial HUD.
+    if stream && ctx && IsNumber(progress) && progress >= ReelCompletionThreshold()
+        && ((Controller is OppressorController && Controller.lastCue)
+            || (Controller is BlackFairyController && Controller.sweep))
+        Controller.FinalResult(ctx, stream.sampleAt)
+
+    if Macro.terminus {
+        if !TerminusFrame(Macro.terminus, ctx && HasActiveFishingContext(ctx) ? ctx : 0, progress, stream)
+            return
+    } else if (progress != "" && progress >= ReelCompletionThreshold())
         Macro.completionReached := true
 
-    if (Macro.completionReached) {
+    if (Macro.completionReached && !Macro.terminus) {
         ; Stellarwave often hits completion % while the zodiac row still has
         ; 1–2 signs left (esp. 11/12). Reset()+early return used to kill the
         ; gimmick mid-row (gimmick_reset right after idx=11 in the log).
@@ -1160,9 +1128,10 @@ UpdateFishingPhase() {
         }
 
         ReleaseMouse(true)
-        Controller.Reset()
+        if !stream || Controller.lastBar
+            Controller.Reset()
 
-        if (reelGuiVisible) {
+        if (reelGuiVisible && ctx) {
             Macro.fishingLostAt := 0
             return
         }
@@ -1170,23 +1139,29 @@ UpdateFishingPhase() {
         ctx := 0
     }
 
-    if (ctx && HasActiveFishingContext(ctx)) {
+    if (ctx && (Macro.terminus || HasActiveFishingContext(ctx))) {
         Macro.fishingLostAt := 0
 
-        EnsureFishingCursorCentered()
+        if stream && !stream.NeedsControl(ctx)
+            return
+        if !stream || ctx.sample.width < 0.999
+            EnsureFishingCursorCentered()
+        if stream && !stream.Current()
+            return
         Controller.Update(ctx)
         return
     }
 
     ; Reel ScreenGui up but fish/playerbar not ready: do not spin forever
     ; (that blocked cast-timeout recast when TrySync jumped here early).
-    ReleaseMouse()
-    Controller.Reset()
+    ReleaseMouse(Controller is NormalFishingController)
+    if !stream || Controller.lastBar
+        Controller.Reset()
 
     if (!Macro.fishingLostAt)
         Macro.fishingLostAt := A_TickCount
 
-    if ((A_TickCount - Macro.fishingLostAt) >= Macro.fishingEndGraceMs) {
+    if ((A_TickCount - Macro.fishingLostAt) >= RodState.EndGrace(code, Macro.completionReached, Macro.fishingEndGraceMs)) {
         if (!Macro.outcomeResolved) {
             Macro.outcomeResolved := true
             if (Macro.completionReached)
@@ -1194,13 +1169,18 @@ UpdateFishingPhase() {
             else
                 Macro.fishLostCount += 1
         }
+        observation := Macro.reelObservation
+        caught := Macro.completionReached
         StopMacroCycle("DONE")
+        if observation && IsReelDebugEnabled() && IsReelDebugLogEnabled()
+            try LogActiveReel(observation, caught)
     }
 }
 
 UpdateBellonaPhase() {
     global Macro, Controller, MAIN
 
+    code := Macro.rodState.Sample()
     Macro.powerPercent := ""
 
     threshold := MAIN["completion_threshold"] + 0.0
@@ -1232,7 +1212,7 @@ UpdateBellonaPhase() {
     if (!Macro.fishingLostAt)
         Macro.fishingLostAt := A_TickCount
 
-    if ((A_TickCount - Macro.fishingLostAt) >= Macro.fishingEndGraceMs) {
+    if ((A_TickCount - Macro.fishingLostAt) >= RodState.EndGrace(code, Macro.completionReached, Macro.fishingEndGraceMs)) {
         if (!Macro.outcomeResolved) {
             Macro.outcomeResolved := true
             if (Macro.completionReached)
@@ -1247,16 +1227,19 @@ UpdateBellonaPhase() {
 UpdateTranquilityPhase() {
     global Macro, Controller, MAIN
 
+    code := Macro.rodState.Sample()
     Macro.powerPercent := ""
 
     root := GetTranquilityRoot()
     progress := ReadTranquilityProgressPercent(root)
     Macro.progressPercent := (progress = "" ? "" : Round(progress))
 
-    if (progress != "" && progress >= (MAIN["completion_threshold"] + 0.0))
-        Macro.completionReached := true
-
     container := root ? GetTranquilityLaneContainer(root) : 0
+    if Macro.terminus {
+        if !TerminusFrame(Macro.terminus, container && ReadGuiObjectVisible(container), progress)
+            return
+    } else if (progress != "" && progress >= (MAIN["completion_threshold"] + 0.0))
+        Macro.completionReached := true
 
     if (container) {
         Macro.fishingLostAt := 0
@@ -1267,7 +1250,7 @@ UpdateTranquilityPhase() {
     if (!Macro.fishingLostAt)
         Macro.fishingLostAt := A_TickCount
 
-    if ((A_TickCount - Macro.fishingLostAt) >= Macro.fishingEndGraceMs) {
+    if ((A_TickCount - Macro.fishingLostAt) >= RodState.EndGrace(code, Macro.completionReached, Macro.fishingEndGraceMs)) {
         if (!Macro.outcomeResolved) {
             Macro.outcomeResolved := true
             if (Macro.completionReached)
@@ -1279,7 +1262,7 @@ UpdateTranquilityPhase() {
     }
 }
 
-; Lullaby: reel-bar PID like Requiem/FishingController, plus metronome taps.
+; Lullaby: base reel-bar PID plus metronome taps.
 ; Progress still comes from the reel progress bar; completion/catch-end matches
 ; the normal fishing phase.
 IsLullabyFishingEnabled() {
@@ -1294,6 +1277,7 @@ IsLullabyFishingEnabled() {
 UpdateLullabyPhase() {
     global Macro, Controller, MAIN
 
+    code := Macro.rodState.Sample()
     Macro.powerPercent := ""
 
     reelGuiVisible := IsReelGuiVisible()
@@ -1337,7 +1321,7 @@ UpdateLullabyPhase() {
     if (!Macro.fishingLostAt)
         Macro.fishingLostAt := A_TickCount
 
-    if ((A_TickCount - Macro.fishingLostAt) >= Macro.fishingEndGraceMs) {
+    if ((A_TickCount - Macro.fishingLostAt) >= RodState.EndGrace(code, Macro.completionReached, Macro.fishingEndGraceMs)) {
         if (!Macro.outcomeResolved) {
             Macro.outcomeResolved := true
             if (Macro.completionReached)
@@ -1349,27 +1333,35 @@ UpdateLullabyPhase() {
     }
 }
 
-; The action delay the macro actually enforces this tick. Normally this is the
-; user's saved setting, but the Requiem rod tracks poorly at lower delays, so we
-; force 165 ms whenever it's equipped. This is read-only/session-only on purpose:
-; we never write it back to MAIN or settings, so the user's saved value (and their
-; tracking on every other rod) is left untouched and there's nothing to "put back"
-; next session.
+; Use the active controller for Requiem. A transient hotbar label must not
+; remove its limit or apply it to a different rod. Never edit saved settings.
 EffectiveFishingActionDelayMs() {
-    global MAIN, ROD
+    global MAIN, ROD, Controller
 
-    static REQUIEM_ACTION_DELAY_MS := 165
+    if IsSet(Controller) && Controller is RequiemController
+        return RequiemReel.intervalMs
+    if IsSet(Controller) && Controller is NormalFishingController && Controller.useOrdinaryPreset
+        return 0
+
     static LULLABY_ACTION_DELAY_MS := 165
 
-    if (IsRequiemRodText(ROD))
-        return REQUIEM_ACTION_DELAY_MS
-
-    ; Same reel timing as Requiem. Do NOT stretch delay for Symphony/Harmony —
-    ; half-arc is a metronome window concern, not a fish-tracking delay.
+    ; Lullaby's metronome window is independent of its steering delay.
     if (IsLullabyRodText(ROD))
         return LULLABY_ACTION_DELAY_MS
 
     return MAIN["fishing_action_delay_ms"] + 0
+}
+
+FishingActionBlocked() {
+    global Macro, Controller
+    if Macro.phase != "FISHING" && Macro.phase != "LULLABY"
+        return false
+    ; Use the same high-resolution clock as the reel sample. Check again at
+    ; dispatch, including recovery inputs. Forced cleanup always bypasses this.
+    if IsSet(Controller) && Controller is RequiemController && Macro.HasOwnProp("lastReelInputMs")
+        return ReelClockMs() < RequiemReel.ReadyAt(Macro.lastReelInputMs)
+    delay := EffectiveFishingActionDelayMs()
+    return delay > 0 && Macro.lastActionAt && (A_TickCount - Macro.lastActionAt) < delay
 }
 
 ; Diagnostic times describe dispatched LButton commands, not game acknowledgement.
@@ -1422,15 +1414,6 @@ ReelGeometryMeasure(info) {
     }
 }
 
-ReelClockMs() {
-    static freq := 0
-    if !freq
-        DllCall("QueryPerformanceFrequency", "Int64*", &freq)
-    counter := 0
-    DllCall("QueryPerformanceCounter", "Int64*", &counter)
-    return counter * 1000.0 / freq
-}
-
 ; Always enabled: the PWM clock must not depend on diagnostic settings.
 ReelButtonTime(button, next := -1) {
     global Macro
@@ -1445,8 +1428,11 @@ ReelButtonTime(button, next := -1) {
     else
         s.up += now-s.last
     s.last := now
-    if (next != -1)
+    if (next != -1) {
+        if (button = "LButton" && s.held != next)
+            Macro.lastReelInputMs := now
         s.held := next
+    }
     return {now: now, down: s.down, up: s.up}
 }
 
@@ -1476,21 +1462,6 @@ ReelTimedPwm(controller, duty) {
     return duty = 1 || (duty > 0 && s.debt >= 0)
 }
 
-ReadReelCenters(ctx) {
-    try {
-        track := ReadAbsoluteRect(ctx.bar)
-        bar := ReadAbsoluteRect(ctx.playerbar)
-        fish := ReadAbsoluteRect(ctx.fish)
-        if (track.w <= 0 || bar.w <= 0 || fish.w <= 0 || bar.w > track.w || fish.w > track.w)
-            return 0
-        return {barAddr: ctx.playerbar, fishAddr: ctx.fish,
-            bar: (bar.x+bar.w/2-track.x)/track.w,
-            fish: (fish.x+fish.w/2-track.x)/track.w, width: bar.w/track.w}
-    } catch {
-        return 0
-    }
-}
-
 HoldMouse() {
     global Macro, Controller
 
@@ -1499,16 +1470,25 @@ HoldMouse() {
     if (Macro.isHolding)
         return
 
-    delay := EffectiveFishingActionDelayMs()
-    if ((Macro.phase = "FISHING" || Macro.phase = "LULLABY") && delay > 0 && Macro.lastActionAt && (A_TickCount - Macro.lastActionAt) < delay)
+    if FishingActionBlocked()
         return
 
     ; Stellarwave gimmick owns the cursor — don't yank to center / refocus mid-chain.
     swGimmick := IsSet(Controller) && (Controller is StellarwaveController) && Controller._swGimmickLive
 
     if (!swGimmick && (Macro.phase = "CASTING" || Macro.phase = "FISHING" || Macro.phase = "LULLABY" || Macro.phase = "BELLONA")) {
-        FocusRobloxWindow()
-        if (!MoveMouseToRobloxClientCenter(true) && !IsMouseInRobloxClient())
+        owner := Controller
+        phase := Macro.phase
+        if owner is NormalFishingController && phase = "FISHING" && Macro.reelSession {
+            session := Macro.reelSession
+            if !IsMouseInRobloxClient(session.hwnd) || !session.Current()
+                return
+        } else {
+            FocusRobloxWindow()
+            if (!MoveMouseToRobloxClientCenter(true) && !IsMouseInRobloxClient())
+                return
+        }
+        if (owner is NormalFishingController && (!Macro.cycleEnabled || Controller != owner || Macro.phase != phase))
             return
     }
 
@@ -1525,8 +1505,7 @@ ReleaseMouse(force := false) {
     if (!Macro.isHolding)
         return
 
-    delay := EffectiveFishingActionDelayMs()
-    if (!force && (Macro.phase = "FISHING" || Macro.phase = "LULLABY") && delay > 0 && Macro.lastActionAt && (A_TickCount - Macro.lastActionAt) < delay)
+    if !force && FishingActionBlocked()
         return
 
     Send("{LButton up}")
@@ -1585,7 +1564,7 @@ ReleaseAllFishingMouse(force := false) {
 ; force=true (e.g. after a UI click). Always uses Screen coords — without that,
 ; MouseMove treats client-screen numbers as window-relative and can land on the
 ; taskbar / wrong monitor.
-MoveMouseToRobloxClientCenter(force := false) {
+MoveMouseToRobloxClientCenter(force := false, hwnd := 0) {
     global Macro
     static lastMovedAt := 0
 
@@ -1597,7 +1576,7 @@ MoveMouseToRobloxClientCenter(force := false) {
         return false
 
     left := 0, top := 0, w := 0, h := 0
-    if !GetRobloxClientScreenRect(&left, &top, &w, &h)
+    if !GetRobloxClientScreenRect(&left, &top, &w, &h, hwnd)
         return false
     if (w < 32 || h < 32)
         return false
@@ -1630,9 +1609,9 @@ MoveMouseToRobloxClientCenter(force := false) {
     return true
 }
 
-IsMouseInRobloxClient() {
+IsMouseInRobloxClient(hwnd := 0) {
     left := 0, top := 0, w := 0, h := 0
-    if !GetRobloxClientScreenRect(&left, &top, &w, &h)
+    if !GetRobloxClientScreenRect(&left, &top, &w, &h, hwnd)
         return false
     prev := A_CoordModeMouse
     CoordMode("Mouse", "Screen")
@@ -1655,7 +1634,14 @@ EnsureFishingCursorCentered() {
         return
     if (IsSet(Controller) && (Controller is StellarwaveController) && Controller._swGimmickLive)
         return
-    MoveMouseToRobloxClientCenter()
+    ; The ordinary stream has already verified the process and foreground HWND.
+    ; Avoid enumerating all processes for each cursor check and button press.
+    if Macro.reelSession {
+        session := Macro.reelSession
+        if session.Current()
+            MoveMouseToRobloxClientCenter(false, session.hwnd)
+    } else
+        MoveMouseToRobloxClientCenter()
 }
 
 ReadFramePosition(frameAddr) {
@@ -1715,135 +1701,6 @@ ReadGuiImage(instanceAddr) {
     return ReadString(instanceAddr + offset)
 }
 
-GetNoiseformBeamZones(barAddr := 0) {
-    zones := []
-
-    if (!barAddr) {
-        ctx := GetReelBarContext()
-        if (!ctx || !ctx.bar)
-            return zones
-        barAddr := ctx.bar
-    }
-
-    for childPtr in ReadChildren(barAddr) {
-        if (ReadInstanceName(childPtr) = "beamZone" && ReadClassName(childPtr) = "Frame")
-            zones.Push(childPtr)
-    }
-
-    return zones
-}
-
-NormalizeNoiseformImageId(img) {
-    img := Trim(String(img))
-    if (img = "" || img = "0")
-        return ""
-    if (RegExMatch(img, "(\d{6,})", &m))
-        return m[1]
-    return img
-}
-
-; Warnings flash as BeamWarning1/2/3 on the reel ScreenGui (sibling of bar),
-; with Image matching the correct beamZone Symbol.
-GetNoiseformWarningImage(barAddr := 0) {
-    searchRoots := []
-
-    if (!barAddr) {
-        ctx := GetReelBarContext()
-        if (ctx && ctx.bar)
-            barAddr := ctx.bar
-    }
-
-    if (barAddr) {
-        searchRoots.Push(barAddr)
-        reelGui := ReadParent(barAddr)
-        if (reelGui)
-            searchRoots.Push(reelGui)
-    } else {
-        reelGui := GetReelGui()
-        if (reelGui)
-            searchRoots.Push(reelGui)
-    }
-
-    best := ""
-    for rootAddr in searchRoots {
-        for childPtr in ReadChildren(rootAddr) {
-            name := ReadInstanceName(childPtr)
-            if (!InStr(name, "BeamWarning"))
-                continue
-            if (ReadClassName(childPtr) != "ImageLabel")
-                continue
-            if (!ReadGuiObjectVisible(childPtr))
-                continue
-
-            image := NormalizeNoiseformImageId(ReadGuiImage(childPtr))
-            if (image != "")
-                best := image
-        }
-    }
-
-    return best
-}
-
-GetNoiseformZoneSymbolImage(zoneAddr) {
-    symbol := FindChildByName(zoneAddr, "Symbol")
-    if (!symbol)
-        return ""
-    return NormalizeNoiseformImageId(ReadGuiImage(symbol))
-}
-
-; Center X (0..1 bar space) of the beamZone whose Symbol matches targetImage, or "".
-; Prefer AbsolutePosition so UDim offset/anchor quirks don't shift the hitbox.
-GetNoiseformZoneCenterForImage(barAddr, targetImage) {
-    global OFFSETS
-
-    targetImage := NormalizeNoiseformImageId(targetImage)
-    if (targetImage = "")
-        return ""
-
-    for zoneAddr in GetNoiseformBeamZones(barAddr) {
-        if (GetNoiseformZoneSymbolImage(zoneAddr) != targetImage)
-            continue
-
-        if (barAddr && OFFSETS.Has("AbsolutePosition") && OFFSETS.Has("AbsoluteSize")) {
-            barRect := ReadAbsoluteRect(barAddr)
-            zoneRect := ReadAbsoluteRect(zoneAddr)
-            if (barRect.w > 1.0 && zoneRect.w > 0.0) {
-                zoneCenterPx := zoneRect.x + (zoneRect.w / 2.0)
-                return (zoneCenterPx - barRect.x) / barRect.w
-            }
-        }
-
-        pos := ReadFramePosition(zoneAddr)
-        size := ReadFrameSize(zoneAddr)
-        return pos.X + (size.X / 2.0)
-    }
-
-    return ""
-}
-
-; Half-width of the playerbar in the same 0..1 scale as FramePositionX.
-; Prefer AbsoluteSize ratio so UDim scale/offset quirks don't overshoot.
-GetNoiseformPlayerbarHalfWidth(ctx) {
-    global OFFSETS
-
-    if (!ctx || !ctx.playerbar)
-        return 0.0
-
-    if (OFFSETS.Has("AbsoluteSize") && ctx.bar) {
-        barW := ReadFloat(ctx.bar + (OFFSETS["AbsoluteSize"] + 0))
-        pbW := ReadFloat(ctx.playerbar + (OFFSETS["AbsoluteSize"] + 0))
-        if (barW > 1.0 && pbW > 0.0)
-            return (pbW / barW) / 2.0
-    }
-
-    size := ReadFrameSize(ctx.playerbar)
-    if (size.X > 0)
-        return size.X / 2.0
-
-    ; Noiseform is 0 control (~30% bar). Safe fallback half-width.
-    return 0.15
-}
-
 ; GuiObject.Rotation in degrees. The Lullaby metronome's needle ("Ticker") sweeps
 ; this 0..180 and is the only signal the LullabyController reads. Returns "" when
 ; the offset is missing so the decision logic can ignore the frame.
@@ -1858,10 +1715,16 @@ ReadFrameRotation(frameAddr) {
 
 GetReelGui() {
     playerGui := FindPlayerGui()
-    if (!playerGui)
+    if !playerGui
         return 0
-
-    return FindChildByName(playerGui, "reel")
+    children := ReadChildren(playerGui)
+    loop children.Length {
+        screen := children[children.Length-A_Index+1]
+        if ReadInstanceName(screen) = "reel" && ReadClassName(screen) = "ScreenGui"
+            && ReadParent(screen) = playerGui && IsReelGuiVisible(screen)
+            return screen
+    }
+    return 0
 }
 
 ; Spear / "창" minigame ScreenGui (PlayerGui). Primary name: stab.
@@ -1875,7 +1738,7 @@ IsLikelyWindowUseGuiName(name) {
         || InStr(n, "confirm") || InStr(n, "dialog") || InStr(n, "prompt")
         || InStr(n, "submarine") || InStr(n, "preference") || InStr(n, "config"))
         return false
-    if (n = "stab" || InStr(n, "spear") || InStr(n, "harpoon") || n = "window"
+    if (n = "stab" || InStr(n, "spear") || n = "window"
         || InStr(n, "windowgame") || InStr(n, "windowui") || InStr(n, "windowmini")
         || InStr(n, "windowuse") || InStr(n, "weaponclick") || InStr(n, "clickgame")
         || InStr(n, "clicker"))
@@ -2121,13 +1984,14 @@ IsMetronomeActive() {
     return (ticker && ReadGuiObjectVisible(ticker)) ? true : false
 }
 
-ReadGuiObjectVisible(instanceAddr) {
+ReadGuiObjectVisible(instanceAddr, className := "") {
     global OFFSETS
 
     if (!instanceAddr)
         return false
 
-    className := ReadClassName(instanceAddr)
+    if className = ""
+        className := ReadClassName(instanceAddr)
     if (className = "TextLabel" && OFFSETS.Has("TextLabelVisible"))
         return ReadByte(instanceAddr + (OFFSETS["TextLabelVisible"] + 0)) ? true : false
 
@@ -2184,7 +2048,9 @@ GetReelBarContext() {
         return 0
     }
 
-    if (IsCachedAddrValid(Macro.reelBarAddr, "bar") && Macro.fishAddr && Macro.playerbarAddr) {
+    if (IsCachedAddrValid(Macro.reelBarAddr, "bar") && Macro.fishAddr && Macro.playerbarAddr
+        && ReadParent(Macro.reelBarAddr) = reelGui && ReadParent(Macro.fishAddr) = Macro.reelBarAddr
+        && ReadParent(Macro.playerbarAddr) = Macro.reelBarAddr) {
         return {
             bar: Macro.reelBarAddr,
             fish: Macro.fishAddr,
@@ -2217,7 +2083,7 @@ GetReelBarContext() {
 HasActiveFishingContext(ctx := "") {
     if (ctx = "")
         ctx := GetReelBarContext()
-    return (ctx && ctx.fish && ctx.playerbar) ? true : false
+    return ctx && ctx.fish && ctx.playerbar && (ctx.HasOwnProp("sample") ? ctx.sample : ReadReelCenters(ctx))
 }
 
 ; --- Bellona's Waraxe dual-reel support -------------------------------------
@@ -2253,11 +2119,12 @@ GetReelContexts() {
         return contexts
 
     for child in ReadChildren(playerGui) {
-        if (ReadInstanceName(child) != "reel" || ReadClassName(child) != "ScreenGui")
+        if (ReadInstanceName(child) != "reel" || ReadClassName(child) != "ScreenGui"
+            || ReadParent(child) != playerGui || !IsReelGuiVisible(child))
             continue
 
         ctx := BuildReelContext(child)
-        if (ctx)
+        if FishingHud.ActiveBar(ctx)
             contexts.Push(ctx)
     }
 
@@ -2305,7 +2172,9 @@ GetReelProgressContext() {
         return 0
     }
 
-    if (IsCachedAddrValid(Macro.progressBarAddr, "bar") && IsCachedAddrValid(Macro.reelBarAddr, "bar")) {
+    if (IsCachedAddrValid(Macro.progressBarAddr, "bar") && IsCachedAddrValid(Macro.reelBarAddr, "bar")
+        && ReadParent(Macro.reelBarAddr) = reelGui && (p := ReadParent(Macro.progressBarAddr))
+        && ReadParent(p) = Macro.reelBarAddr) {
         return {
             reel: reelGui,
             controlBar: Macro.reelBarAddr,
@@ -2316,7 +2185,8 @@ GetReelProgressContext() {
 
     Macro.progressBarAddr := 0
 
-    controlBar := IsCachedAddrValid(Macro.reelBarAddr, "bar") ? Macro.reelBarAddr : FindChildByName(reelGui, "bar")
+    controlBar := IsCachedAddrValid(Macro.reelBarAddr, "bar") && ReadParent(Macro.reelBarAddr) = reelGui
+        ? Macro.reelBarAddr : FindChildByName(reelGui, "bar")
     if (!controlBar)
         return 0
 
@@ -2511,6 +2381,19 @@ IsReelDebugLogEnabled() {
     return IsSet(USERPREFS) && USERPREFS.Has("reel_debug_log") && USERPREFS["reel_debug_log"]
 }
 
+LogActiveReel(observation, caught) {
+    global APPDATA_DIR
+    line := FormatTime(, "yyyy-MM-dd HH:mm:ss") " | " (caught ? "caught" : "lost") " | " observation.Report()
+    FileAppend(line "`r`n", APPDATA_DIR "\resilience-debug.log", "UTF-8")
+}
+
+LogNoiseformTiming(wave) {
+    global APPDATA_DIR
+    ; One anonymous timing record per wave, independent of the PID overlay.
+    line := FormatTime(, "yyyy-MM-dd HH:mm:ss") " " NoiseformGuide.Summary(wave)
+    FileAppend(line "`r`n", APPDATA_DIR "\noiseform-timing.log", "UTF-8")
+}
+
 GetReelDebugLogPath() {
     global APPDATA_DIR, REEL_DEBUG_LOG_PATH
     if (REEL_DEBUG_LOG_PATH = "")
@@ -2522,10 +2405,7 @@ OpenReelDebugLogFolder(*) {
     global APPDATA_DIR
     if !DirExist(APPDATA_DIR)
         DirCreate(APPDATA_DIR)
-    path := GetReelDebugLogPath()
-    if !FileExist(path)
-        FileAppend("reel-debug log`r`n", path, "UTF-8")
-    Run('explorer.exe /select,"' path '"')
+    Run('explorer.exe "' APPDATA_DIR '"')
 }
 
 EnsureReelDebugOverlay() {
@@ -2537,7 +2417,7 @@ EnsureReelDebugOverlay() {
     tipGui.MarginX := 10
     tipGui.MarginY := 8
     tipGui.SetFont("s9 cE2E8F0", "Consolas")
-    tipGui.Add("Text", "vBody w380 h190", "reel debug")
+    tipGui.Add("Text", "vBody w380 h215 +0x80", "reel debug")
     tipGui.Show("Hide")
     try WinSetTransparent(210, tipGui)
     g_ReelDebugGui := tipGui
@@ -2551,7 +2431,7 @@ HideReelDebugOverlay(*) {
 }
 
 PublishReelDebug(info) {
-    global g_ReelDebugLastLogAt, g_ReelDebugLastMode, g_ReelDebugLastWarnMode, g_ReelDebugGui
+    global g_ReelDebugLastLogAt, g_ReelDebugLastMode, g_ReelDebugLastWarnMode, g_ReelDebugGui, Macro
 
     if !IsReelDebugEnabled() {
         HideReelDebugOverlay()
@@ -2618,6 +2498,10 @@ PublishReelDebug(info) {
         hitText,
         warnText, fishXText, warnModeText
     )
+    if info.Has("noiseLabel")
+        body .= "`n" info["noiseLabel"]
+    if (observation := Macro.phase = "FISHING" ? Macro.reelObservation : 0)
+        body .= "`n" observation.Label() "`n" observation.Detail()
     try g_ReelDebugGui["Body"].Text := body
     try g_ReelDebugGui.Show("NoActivate AutoSize x12 y120")
 
@@ -2643,7 +2527,14 @@ PublishReelDebug(info) {
                 line := RTrim(line, "`r`n") Format(" barPos={:.4f}`r`n", info["barPos"])
             if (info.Has("held"))
                 line := RTrim(line, "`r`n") Format(" held={}`r`n", info["held"] ? 1 : 0)
-            line := RTrim(line, "`r`n") ReelInputMeasure(-1, true) ReelGeometryMeasure(info) "`r`n"
+            if (info.Has("normalSample"))
+                line := RTrim(line, "`r`n") info["normalSample"] "`r`n"
+            if trial := Macro.terminus
+                line := RTrim(line, "`r`n") " terminus=" trial.stage " species=" StrReplace(trial.Species(), " ", "_")
+                    . " resSource=" trial.source " estimatedResilience=" ActiveReel.Decimal(trial.estimate) "`r`n"
+            if observation && (sample := observation.live) && sample.matches
+                line := RTrim(line, "`r`n") " liveResilience=" ActiveReel.Decimal(sample.points) "`r`n"
+            line := RTrim(line, "`r`n") " rodState=" (Macro.rodState.code ? Macro.rodState.code : "unknown") ReelInputMeasure(-1, true) ReelGeometryMeasure(info) "`r`n"
             try FileAppend(line, GetReelDebugLogPath(), "UTF-8")
         }
     }
@@ -2651,6 +2542,21 @@ PublishReelDebug(info) {
 
 ReelDebugExtrasFrom(controller) {
     extras := Map()
+    if (controller is NormalFishingController && IsReelDebugLogEnabled()) {
+        t := controller.tracker
+        extras["normalSample"] := Format(" dtMs={:.2f} sampleBar={:.5f} sampleFish={:.5f} barPerSec={:+.4f} fishPerSec={:+.4f} accel={:+.3f} ageMs={:.1f} driveScale={:.3f} bounce={:.3f} impacts={}",
+            t.dt * 1000, t.bar, t.fish, t.barV, t.fishV, t.accel, t.age * 1000,
+            t.scale, t.bounce, t.impacts)
+        curve := t.trajectory
+        extras["normalSample"] .= Format(" fishGoal={:.5f} fishTau={:.4f} fitWeight={:.3f} fitDelta={:+.6f} aim={:.5f}",
+            curve.weight ? curve.goal : -1, curve.weight ? 1 / curve.rate : 0, curve.weight, t.curveCorrection, t.aim)
+        if t.resilience
+            extras["normalSample"] .= Format(" controlR={:.5f} moveAgeMs={:.1f} leadMs={:.1f} resDelta={:+.6f}",
+                t.resilience, 1000*(curve.elapsed+curve.quiet), 1000*t.horizon, t.resilienceDelta)
+        if controller is RequiemController
+            extras["normalSample"] .= Format(" rqWaitMs={:.2f} rqRoom={}",
+                Max(0,t.unlockAt-t.at), IsNumber(t.room) ? Round(t.room,5) : "-")
+    }
     if controller.HasOwnProp("_measureCtx")
         extras["measureCtx"] := controller._measureCtx
     if (controller is LullabyController) {
@@ -2660,10 +2566,33 @@ ReelDebugExtrasFrom(controller) {
         extras["metroHit"] := controller.HasOwnProp("_dbgMetroHit") ? controller._dbgMetroHit : ""
         extras["metroPulses"] := controller.HasOwnProp("_dbgMetroPulses") ? controller._dbgMetroPulses : ""
     }
+    if controller is OppressorController {
+        g := controller.guide
+        extras["forceLog"] := g.changed
+        if extras.Has("normalSample") && g.marker
+            extras["normalSample"] .= Format(" parry={} landing={} targetX={:.5f} shotGap={:.3f} onTarget={}",
+                g.mode,g.marker.phase,g.marker.x,g.marker.gap,g.covered ? 1 : 0)
+    }
+    if controller is NoiseformController {
+        g := controller.guide
+        extras["zone"] := g.active
+        extras["noiseLabel"] := g.Label()
+        extras["forceLog"] := g.changed
+        if extras.Has("normalSample") {
+            extras["normalSample"] .= " nMode=" g.mode " nWaitMs=" Round(g.waitMs)
+            if g.zone
+                extras["normalSample"] .= Format(" nZone={:.5f} nZoneW={:.5f} nOn={} nBoth={}",
+                    g.zone.x, g.zone.half*2, g.covered ? 1 : 0, g.both ? 1 : 0)
+        }
+    }
     if (controller is HalibutHarpoonController) {
-        extras["halibutWarn"] := controller.HasOwnProp("_dbgWarnX") ? controller._dbgWarnX : ""
-        extras["halibutFish"] := controller.HasOwnProp("_dbgFishX") ? controller._dbgFishX : ""
-        extras["halibutMode"] := controller.HasOwnProp("_dbgWarnMode") ? controller._dbgWarnMode : ""
+        g := controller.guide
+        extras["halibutWarn"] := g.warnX
+        extras["halibutFish"] := controller.tracker.fish
+        extras["halibutMode"] := g.mode
+        if extras.Has("normalSample") && IsNumber(g.warnX)
+            extras["normalSample"] .= Format(" hWarnW={:.5f} hLo={:.5f} hHi={:.5f} hRest={:.5f} hBoth={}",
+                2*g.warnHalf, g.lo, g.hi, g.rest, g.covered ? 1 : 0)
     }
     return extras
 }
@@ -2674,7 +2603,7 @@ MergeReelDebugMap(base, extras) {
     return base
 }
 
-; Shared reel PID decision for every single-reel controller (and Noiseform's copy).
+; Legacy PID decision used by special rods and the offline comparison.
 ; mode: "hold" | "release" | "pwm"  — pwm uses duty in [0,1].
 ; barWidth: playerbar frame width in the same normalized X space as error
 ;           (error = fishCenter - barCenter). Empty/omitted → width-agnostic fallback.
@@ -3262,7 +3191,7 @@ ApplyReelControl(controller, decision) {
     if (decision.HasOwnProp("reason") && decision.reason = "wall_bounce")
         controller.bounceDumpUntil := A_TickCount + 160
 
-    ; Lullaby dark gap: a new press is a miss. Keep Requiem PID in the lit arc;
+    ; Lullaby dark gap: a new press is a miss. Keep the base PID in the lit arc;
     ; outside, only continue/drop an already-held press (12:59 PWM dropped the
     ; button and could not re-grab).
     lullabyDark := (controller is LullabyController)
@@ -3345,21 +3274,110 @@ _StampReelDebug(controller, error, barVel, fishVel, barWidth, zone := false) {
     controller._dbgRod := IsSet(ROD) ? ROD : ""
 }
 
+; No focus changes or direct input in the stall detector. A live stream
+; also checks its cached foreground HWND and process before recovery.
+ReelWallActive(owner) {
+    global Macro, Controller, RBLX_PID
+    if Macro.reelSession
+        return Controller = owner && Macro.reelSession.Current()
+    if (Macro.phase = "BELLONA" ? Controller.left != owner : Controller != owner)
+        return false
+    return IsSet(RBLX_PID) && RBLX_PID && WinActive("ahk_pid " RBLX_PID)
+}
+
+; Sparse observations only. The file-log checkbox is independent of the
+; PID overlay. Record logical Windows state separately from script intent.
+LogReelWall(w, c, now, down, target, wanted, corrected) {
+    global Macro, ROD, APPDATA_DIR
+    if !IsReelDebugLogEnabled()
+        return
+    try {
+        key := GetKeyState("LButton") ? 1 : 0
+        rod := IsSet(ROD) ? RegExReplace(ROD,"\s+","_") : "unknown"
+        stage := Macro.terminus ? Macro.terminus.stage : 0
+        line := FormatTime(, "yyyy-MM-dd HH:mm:ss.") SubStr(A_MSec+1000,2,3)
+            . Format(" atMs={:.3f} event={} rod={} stage={} attempt={} stillMs={:.0f}",
+                now,w.event.kind,rod,stage,w.event.attempt,w.event.stillMs)
+            . Format(" edge={:.5f} bar={:.5f} width={:.5f} fish={:.5f} target={:.5f}",
+                c.bar-c.width/2,c.bar,c.width,c.fish,target)
+            . Format(" held={} keyDown={} drivingRight={} wanted={} command={} reason={}",
+                Macro.isHolding ? 1 : 0,key,down ? 1 : 0,wanted.mode,corrected.mode,corrected.reason)
+        FileAppend(line "`r`n", APPDATA_DIR "\reel-wall.log", "UTF-8")
+    }
+}
+
 class FishingController {
     ; button defaults to "LButton" so every existing single-reel rod behaves
     ; exactly as before; Bellona constructs a left ("LButton") and right
     ; ("RButton") controller to drive both reels independently.
     button := "LButton"
+    kraken := 0
+    wall := 0
 
     __New(button := "LButton") {
         this.button := button
     }
 
     Reset() {
+        this.kraken := this.wall := 0
         for _, propName in ["lastPlayerbarPos", "lastFishPos", "lastPlayerbarVelocity", "recentLeftSlamAt", "recentRightSlamAt", "bounceDumpUntil", "pwmAccumulator", "pwmTimeState", "_reelCenters"] {
             if (this.HasOwnProp(propName))
                 this.DeleteProp(propName)
         }
+    }
+
+    ; The lock belongs to the fish. Only act on a known trial wave or a
+    ; verified live species on this reel. Never reuse a previous catch.
+    RecoverKraken(ctx, c, decision, now := -1) {
+        global Macro
+        species := ""
+        if Macro.terminus
+            species := Macro.terminus.Species()
+        else if (obs := Macro.reelObservation) && obs.live && ctx.HasOwnProp("reel") && obs.reel = ctx.reel
+            species := obs.live.species
+        duration := KrakenRecovery.LockMs(species)
+        if !duration || !c || Macro.phase != "FISHING" || !Macro.cycleEnabled || Macro.completionReached
+            || (Macro.reelSession && !Macro.reelSession.Current()) {
+            this.kraken := 0
+            return decision
+        }
+        if !this.kraken || this.kraken.duration != duration || this.kraken.barId != c.barAddr
+            || this.kraken.fishId != c.fishAddr {
+            this.kraken := KrakenRecovery(duration)
+            this.kraken.barId := c.barAddr
+            this.kraken.fishId := c.fishAddr
+        }
+        down := this.button = "RButton" ? Macro.isHoldingRight : Macro.isHolding
+        held := this.IsInverted() ? !down : down
+        return this.kraken.Step(c, now < 0 ? ReelClockMs() : now, held, decision)
+    }
+
+    ; Only rearm the left-button reel. This runs before the existing
+    ; Hold/Release methods so their ownership and action delays still apply.
+    RecoverWall(c, wanted, now, target) {
+        global Macro
+        if !c || this.button != "LButton" || this.kraken || !Macro.cycleEnabled
+            || Macro.completionReached || (Macro.phase != "FISHING" && Macro.phase != "BELLONA")
+            || (Macro.phase = "BELLONA" && Macro.bellonaLeftCompletionReached) {
+            this.wall := 0
+            return wanted
+        }
+        if !this.wall && !ReelWallRecovery.Candidate(c, wanted, target)
+            return wanted
+        if !ReelWallActive(this) {
+            this.wall := 0
+            return wanted
+        }
+        if !this.wall
+            this.wall := ReelWallRecovery()
+        w := this.wall
+        down := this.IsInverted() ? !Macro.isHolding : Macro.isHolding
+        corrected := w.Step(c, now, down, wanted, target)
+        if w.event
+            LogReelWall(w, c, now, down, target, wanted, corrected)
+        if w.since < 0
+            this.wall := 0
+        return corrected
     }
 
     NoteWallSlam(playerbarPos, playerbarVelocity) {
@@ -3388,6 +3406,7 @@ class FishingController {
 
         isSafe := IsIndicatorSafe(ctx)
         if (isSafe = "") {
+            this.wall := 0
             this.Release()
             return
         }
@@ -3396,6 +3415,7 @@ class FishingController {
         playerbarPos := this.GetPlayerbarPosition(ctx)
 
         if (fishPos = "" || playerbarPos = "") {
+            this.wall := 0
             this.Release()
             if this.HasOwnProp("pwmTimeState")
                 this.DeleteProp("pwmTimeState")
@@ -3421,16 +3441,20 @@ class FishingController {
         error := fishPos - playerbarPos
 
         edgeBoundary := MAIN["edge_boundary"]
-        if (playerbarPos < edgeBoundary) {
+        if (playerbarPos < edgeBoundary || playerbarPos > 1 - edgeBoundary) {
             _StampReelDebug(this, error, playerbarVelocity, fishVelocity, "", false)
-            this.Hold()
-            PublishReelDebugEdge(this, "hold", "edge_left")
-            return
-        }
-        if (playerbarPos > 1 - edgeBoundary) {
-            _StampReelDebug(this, error, playerbarVelocity, fishVelocity, "", false)
-            this.Release()
-            PublishReelDebugEdge(this, "release", "edge_right")
+            left := playerbarPos < edgeBoundary
+            edge := {mode: left ? "hold" : "release", reason: left ? "edge_left" : "edge_right"}
+            if this.HasOwnProp("_reelCenters") {
+                now := ReelClockMs()
+                edge := this.RecoverKraken(ctx, this._reelCenters, edge, now)
+                edge := this.RecoverWall(this._reelCenters, edge, now, fishPos)
+            }
+            if edge.mode = "hold"
+                this.Hold()
+            else
+                this.Release()
+            PublishReelDebugEdge(this, edge.mode, edge.reason)
             return
         }
 
@@ -3446,7 +3470,13 @@ class FishingController {
         if (this is LullabyController) {
             opts["lullabyPulseAgeMs"] := (this.lastPulseAt > 0) ? (A_TickCount - this.lastPulseAt) : 99999
         }
-        ApplyReelControl(this, ComputeReelControl(error, playerbarVelocity, fishVelocity, barWidth, opts))
+        decision := ComputeReelControl(error, playerbarVelocity, fishVelocity, barWidth, opts)
+        if this.HasOwnProp("_reelCenters") {
+            now := ReelClockMs()
+            decision := this.RecoverKraken(ctx, this._reelCenters, decision, now)
+            decision := this.RecoverWall(this._reelCenters, decision, now, fishPos)
+        }
+        ApplyReelControl(this, decision)
     }
 
     GetFishPosition(ctx := "") {
@@ -3515,6 +3545,87 @@ class FishingController {
 			ReleaseMouse()
     }
 }
+
+; Shared single-bar control. Other mechanics such as Bellona's two bars
+; and Dreambreaker's inverted input stay on the base controller.
+class NormalFishingController extends FishingController {
+    ; Ordinary casts use the tested profile. A Cinder bite took 6.45 s after
+    ; release, longer than the old 5 s timeout in the imported profile.
+    static castPower := 20.0
+    static castTimeoutMs := 15000
+    static shakeMs := 25
+    static completePercent := 99.7
+    useOrdinaryPreset := true
+    tracker := NormalReel()
+    tuning := GetFishingTuningPresetValues("general")
+    lastBar := 0
+    lastFish := 0
+
+    Reset() {
+        super.Reset()
+        this.tracker.Reset()
+        this.lastBar := 0
+        this.lastFish := 0
+    }
+
+    PrepareGuide(ctx, c, now) => 0
+
+    WallTarget(c, now) => c.fish
+
+    RecoverReel(ctx, c, decision, now) {
+        decision := this.RecoverKraken(ctx, c, decision, now)
+        return this.RecoverWall(c, decision, now, this.WallTarget(c, now))
+    }
+
+    Update(ctx := "") {
+        global Macro, Controller
+        if (ctx = "")
+            ctx := GetReelBarContext()
+        ; Read once: the legacy safety check reads the same objects again
+        ; using frame anchors rather than their actual screen centers.
+        cached := ctx && ctx.HasOwnProp("sample")
+        c := cached ? ctx.sample : ReadReelCenters(ctx)
+        now := cached ? ctx.sampleAt : ReelClockMs()
+        if (!Macro.cycleEnabled || Macro.phase != "FISHING" || Controller != this)
+            return
+        if (!c || !(c.width > 0 && c.width <= 1 && c.bar >= -0.02 && c.bar <= 1.02
+            && c.fish >= -0.05 && c.fish <= 1.05)) {
+            ReleaseMouse(true)
+            this.Reset()
+            Macro.fishAddr := 0
+            Macro.playerbarAddr := 0
+            return
+        }
+        if (this.lastBar != c.barAddr || this.lastFish != c.fishAddr)
+            this.Reset()
+        this.lastBar := c.barAddr
+        this.lastFish := c.fishAddr
+        ; A stale measurement expires even in a trial. The stage estimate
+        ; is available before the first observation of every new fish.
+        stats := cached && ctx.HasOwnProp("reelStats") ? ctx.reelStats : 0
+        points := stats && now >= stats.at && now - stats.at <= 150 ? stats.points
+            : Macro.terminus ? Macro.terminus.estimate : ""
+        guide := this.PrepareGuide(ctx, c, now)
+        decision := this.tracker.Step(c.bar, c.fish, c.width, now, Macro.isHolding, this.tuning,
+            Macro.HasOwnProp("lastReelInputMs") ? Macro.lastReelInputMs : -1, points, guide)
+        decision := this.RecoverReel(ctx, c, decision, now)
+        if cached
+            ctx.decision := decision
+        if (!this.tracker.dt || (guide && guide.changed)) && this.HasOwnProp("pwmTimeState")
+            this.DeleteProp("pwmTimeState")
+        if IsReelDebugEnabled() {
+            this._measureCtx := ctx
+            this._dbgBarPos := c.bar
+            _StampReelDebug(this, c.fish - c.bar, this.tracker.barV * this.tracker.dt,
+                this.tracker.fishV * this.tracker.dt, c.width)
+        }
+        if (Macro.cycleEnabled && Macro.phase = "FISHING" && Controller = this)
+            ApplyReelControl(this, decision)
+    }
+}
+
+#Include OppressorController.ahk
+#Include BlackFairyController.ahk
 
 ; Bellona's Waraxe drives two reels at once: a left reel (LButton) and a right
 ; reel (RButton). It reuses the base FishingController PID per side and only
@@ -3734,474 +3845,92 @@ class PinionController extends FishingController {
     }
 }
 
-; Noiseform zone minigame: BeamWarning → beamZones.
-; Playerbar control uses LEFT-EDGE X (same as FishingController). Zone/fish reads
-; are centers — convert with halfWidth so the bar actually covers the hitbox.
-; Noiseform is ~0 / -1 control: abrupt target jumps cause visible wobble on
-; zone engage and return, so targets are blended + rate-limited.
-class NoiseformController extends FishingController {
-    static ZONE_ENGAGE_DELAY_MS := 450
-    static ZONE_RETURN_BLEND_MS := 320
-    static TARGET_MAX_STEP := 0.016
-    ; Was 0.88/1.06 — nearby zone stayed in "both" with fish-preferred target,
-    ; so the bar never walked to the zone (11:19 Z3/Z4: zone_settle @ |err|~0.01).
-    static BOTH_ENTER_SCALE := 0.70
-    static BOTH_EXIT_SCALE := 0.92
+; Noiseform uses the shared single-bar motion estimator. Only a validated
+; warning/zone pair may temporarily constrain the braking target.
+class NoiseformController extends NormalFishingController {
+    static timing := NoiseformTiming()
+    static minSwitchMs := 14
+    useOrdinaryPreset := false
+    beam := NoiseformBeam()
 
-    warningImage := ""
-    hadZones := false
-    zoneLockAt := 0
-    zoneTargetActive := false
-    zoneTargetSmooth := ""
-    zoneReturnUntil := 0
-    zoneReturnFrom := ""
-    zoneBothActive := false
-    prevZoneActive := false
+    __New() {
+        global MAIN
+        super.__New()
+        this.tuning := MAIN
+        this.guide := NoiseformGuide(NoiseformController.timing, LogNoiseformTiming)
+    }
 
     Reset() {
         super.Reset()
-        this.warningImage := ""
-        this.hadZones := false
-        this.zoneLockAt := 0
-        this.zoneTargetActive := false
-        this.zoneTargetSmooth := ""
-        this.zoneReturnUntil := 0
-        this.zoneReturnFrom := ""
-        this.zoneBothActive := false
-        this.prevZoneActive := false
+        this.beam.Reset()
+        this.guide.Reset()
     }
 
-    ; Desired playerbar LEFT edge that covers both centers when possible.
-    ; FishingController equilibrium is leftEdge ≈ fishCenter (not bar-centered).
-    GetBothTargets(fishX, zoneX, halfWidth) {
-        fullWidth := halfWidth * 2.0
-        distance := Abs(zoneX - fishX)
-        if (distance > fullWidth)
-            return ""
-
-        ; Feasible left edges keep both centers inside [L, L+fullWidth].
-        lo := Max(fishX, zoneX) - fullWidth
-        hi := Min(fishX, zoneX)
-
-        ; Zone is the temporary priority — pick the feasible L closest to zone-only.
-        ; (Old ideal:=fishX froze the bar whenever the zone was already "coverable".)
-        ideal := zoneX
-        if (ideal < lo)
-            return lo
-        if (ideal > hi)
-            return hi
-        return ideal
-    }
-
-    ; Zone-only: same left-edge convention as fish (not bar-centered).
-    ZoneLeftTarget(zoneX, halfWidth) {
-        return zoneX
-    }
-
-    ClampReelTarget(target) {
-        global MAIN
-        edgeBoundary := MAIN["edge_boundary"] + 0.0
-        if (edgeBoundary < 0.02)
-            edgeBoundary := 0.08
-        minTarget := edgeBoundary + 0.01
-        maxTarget := 1.0 - edgeBoundary - 0.02
-        if (target < minTarget)
-            return minTarget
-        if (target > maxTarget)
-            return maxTarget
-        return target
-    }
-
-    ; Limit how far the pursuit target can jump in one tick (low-control friendly).
-    ; Allow larger steps when far behind so zone engage does not sit at |err|~0.5.
-    StepTarget(current, desired) {
-        if (current = "" || !IsNumber(current))
-            return desired
-        delta := desired - current
-        absDelta := Abs(delta)
-        maxStep := NoiseformController.TARGET_MAX_STEP
-        if (absDelta > 0.12)
-            maxStep := 0.040
-        else if (absDelta > 0.06)
-            maxStep := 0.028
-        else if (absDelta > 0.03)
-            maxStep := 0.020
-        if (absDelta <= maxStep)
-            return desired
-        return current + (delta > 0 ? maxStep : -maxStep)
-    }
-
-    GetFishPosition(ctx := "") {
-        this.zoneTargetActive := false
-
-        if (ctx = "")
-            ctx := GetReelBarContext()
-
-        fishX := super.GetFishPosition(ctx)
-        barAddr := (ctx && ctx.bar) ? ctx.bar : 0
-        if (!barAddr)
-            return this.FinishReturnBlend(fishX)
-
-        ; Warning can rewrite mid-wave — always refresh while visible.
-        warning := GetNoiseformWarningImage(barAddr)
-        if (warning != "")
-            this.warningImage := warning
-
-        zones := GetNoiseformBeamZones(barAddr)
-        if (zones.Length = 0) {
-            if (this.hadZones) {
-                this.warningImage := ""
-                this.hadZones := false
-                this.zoneLockAt := 0
-                this.zoneBothActive := false
-                ; Soft return to fish instead of hard retarget (main wobble source).
-                this.zoneReturnFrom := (this.zoneTargetSmooth != "" && IsNumber(this.zoneTargetSmooth))
-                    ? this.zoneTargetSmooth
-                    : fishX
-                this.zoneReturnUntil := A_TickCount + NoiseformController.ZONE_RETURN_BLEND_MS
-            }
-            return this.FinishReturnBlend(fishX)
-        }
-
-        ; Cancel pending return once a new zone wave appears.
-        this.zoneReturnUntil := 0
-        this.zoneReturnFrom := ""
-
-        if (!this.hadZones) {
-            this.zoneLockAt := A_TickCount
-            ; Seed from current fish track so engage doesn't leap.
-            this.zoneTargetSmooth := fishX
-            this.zoneBothActive := false
-        }
-        this.hadZones := true
-
-        if ((A_TickCount - this.zoneLockAt) < NoiseformController.ZONE_ENGAGE_DELAY_MS)
-            return fishX
-
-        zoneX := GetNoiseformZoneCenterForImage(barAddr, this.warningImage)
-        if (zoneX = "")
-            return fishX
-
-        halfWidth := GetNoiseformPlayerbarHalfWidth(ctx)
-        if (halfWidth < 0.05 || halfWidth > 0.35) {
-            if (ctx && ctx.playerbar) {
-                size := ReadFrameSize(ctx.playerbar)
-                if (size.X > 0)
-                    halfWidth := size.X / 2.0
-            }
-            if (halfWidth < 0.05 || halfWidth > 0.35)
-                halfWidth := 0.15
-        }
-
-        fullWidth := halfWidth * 2.0
-        distance := Abs(zoneX - fishX)
-        ; Hysteresis: avoid both↔zone-only flipping every tick.
-        if (this.zoneBothActive)
-            useBoth := distance <= (fullWidth * NoiseformController.BOTH_EXIT_SCALE)
-        else
-            useBoth := distance <= (fullWidth * NoiseformController.BOTH_ENTER_SCALE)
-
-        target := ""
-        if (useBoth) {
-            target := this.GetBothTargets(fishX, zoneX, halfWidth)
-            this.zoneBothActive := (target != "")
-        } else {
-            this.zoneBothActive := false
-        }
-        if (target = "")
-            target := this.ZoneLeftTarget(zoneX, halfWidth)
-
-        target := this.ClampReelTarget(target)
-        if (this.zoneTargetSmooth = "" || !IsNumber(this.zoneTargetSmooth))
-            this.zoneTargetSmooth := fishX
-        ; Heavy smooth + per-tick rate limit for -1/0 control bars.
-        ; When the zone sits away from the current seed, lean harder on the raw
-        ; target so "already near fish" engages still walk to the zone.
-        absGap := Abs(target - this.zoneTargetSmooth)
-        if (absGap > 0.05)
-            blended := (this.zoneTargetSmooth * 0.62) + (target * 0.38)
-        else if (absGap > 0.025)
-            blended := (this.zoneTargetSmooth * 0.74) + (target * 0.26)
-        else
-            blended := (this.zoneTargetSmooth * 0.84) + (target * 0.16)
-        this.zoneTargetSmooth := this.StepTarget(this.zoneTargetSmooth, blended)
-
-        this.zoneTargetActive := true
-        return this.zoneTargetSmooth
-    }
-
-    FinishReturnBlend(fishX) {
-        if (this.zoneReturnUntil && A_TickCount < this.zoneReturnUntil && this.zoneReturnFrom != "") {
-            life := NoiseformController.ZONE_RETURN_BLEND_MS + 0.0
-            t := 1.0 - ((this.zoneReturnUntil - A_TickCount) / life)
-            if (t < 0)
-                t := 0
-            if (t > 1)
-                t := 1
-            ; Smoothstep for less end-jerk.
-            t := t * t * (3.0 - 2.0 * t)
-            blended := this.zoneReturnFrom + ((fishX - this.zoneReturnFrom) * t)
-            this.zoneTargetSmooth := blended
-            this.zoneTargetActive := true
-            return blended
-        }
-        this.zoneReturnUntil := 0
-        this.zoneReturnFrom := ""
-        this.zoneTargetSmooth := ""
-        return fishX
-    }
-
-    Update(ctx := "") {
-        global MAIN
-        if (ctx = "")
-            ctx := GetReelBarContext()
-
-        fishPos := this.GetFishPosition(ctx)
-        playerbarPos := this.GetPlayerbarPosition(ctx)
-
-        isSafe := IsIndicatorSafe(ctx)
-        if (isSafe = "") {
-            this.Release()
-            return
-        }
-
-        if (fishPos = "" || playerbarPos = "") {
-            this.Release()
-            if this.HasOwnProp("pwmTimeState")
-                this.DeleteProp("pwmTimeState")
-            return
-        }
-
-        if (!this.HasOwnProp("lastPlayerbarPos"))
-            this.lastPlayerbarPos := playerbarPos
-        if (!this.HasOwnProp("lastFishPos"))
-            this.lastFishPos := fishPos
-
-        prevBarV := this.HasOwnProp("lastPlayerbarVelocity") ? this.lastPlayerbarVelocity : 0.0
-        playerbarVelocity := playerbarPos - this.lastPlayerbarPos
-        this.lastPlayerbarPos := playerbarPos
-        this.lastPlayerbarVelocity := playerbarVelocity
-        this.NoteWallSlam(playerbarPos, playerbarVelocity)
-
-        ; Target-mode switches invent huge "fish velocity" — zero it on edges.
-        if (this.prevZoneActive != this.zoneTargetActive) {
-            this.lastFishPos := fishPos
-            fishVelocity := 0.0
-        } else {
-            fishVelocity := fishPos - this.lastFishPos
-        }
-        this.lastFishPos := fishPos
-        this.lastFishVelocity := fishVelocity
-        this.prevZoneActive := this.zoneTargetActive
-
-        error := fishPos - playerbarPos
-        edgeBoundary := MAIN["edge_boundary"] + 0.0
-
-        if (playerbarPos < edgeBoundary) {
-            _StampReelDebug(this, error, playerbarVelocity, fishVelocity, "", this.zoneTargetActive)
-            this.Hold()
-            PublishReelDebugEdge(this, "hold", "edge_left")
-            return
-        }
-        if (!this.zoneTargetActive && playerbarPos > 1 - edgeBoundary) {
-            _StampReelDebug(this, error, playerbarVelocity, fishVelocity, "", false)
-            this.Release()
-            PublishReelDebugEdge(this, "release", "edge_right")
-            return
-        }
-        if (this.zoneTargetActive && playerbarPos > 1 - edgeBoundary) {
-            if (error >= -0.02) {
-                _StampReelDebug(this, error, playerbarVelocity, fishVelocity, "", true)
-                this.Hold()
-                PublishReelDebugEdge(this, "hold", "zone_edge")
-                return
-            }
-            _StampReelDebug(this, error, playerbarVelocity, fishVelocity, "", true)
-            this.Release()
-            PublishReelDebugEdge(this, "release", "zone_edge")
-            return
-        }
-
-        barWidth := ""
-        try {
-            if (ctx && ctx.playerbar)
-                barWidth := this._reelCenters ? this._reelCenters.width : ""
-        } catch {
-            barWidth := ""
-        }
-        opts := this.RecentWallSlamOpts(Map("barPos", playerbarPos, "prevBarV", prevBarV))
-        if (this.zoneTargetActive)
-            opts["zoneTarget"] := true
-        _StampReelDebug(this, error, playerbarVelocity, fishVelocity, barWidth, this.zoneTargetActive)
-        ApplyReelControl(this, ComputeReelControl(error, playerbarVelocity, fishVelocity, barWidth, opts))
-    }
-}
-
-; ── Halibut Harpoon (Starforged Spirit): random ! warning appears above the bar ──
-; Goal: keep the fish inside the playerbar AND cover the ! together whenever it
-;       fits. No PID overshoot — every tick we compare pixel-space rects and
-;       either Hold (bar moves right) or Release (bar moves left) or PWM neutral.
-
-IsHalibutWarningName(name) {
-    n := StrLower(Trim(name))
-    if (n = "")
-        return false
-    needles := ["warning", "warn", "alert", "exclaim", "exclamation", "bang"
-        , "danger", "hazard", "shock", "notice", "mark", "caution", "ping"
-        , "halibut", "spiritwarn", "spirit_warn"]
-    for needle in needles {
-        if InStr(n, needle)
+    ; A split render can produce two opposite commands only 3-4 ms apart.
+    ; Gate actual changes on the high-resolution dispatch clock. Keep
+    ; observing on every frame and always allow shutdown/full-width release.
+    CanSwitch() {
+        global Macro
+        if Macro.phase != "FISHING" || this.tracker.at < 0 || this.tracker.width >= 0.999
+            || !Macro.HasOwnProp("lastReelInputMs") || Macro.lastReelInputMs < 0
             return true
+        age := ReelClockMs()-Macro.lastReelInputMs
+        return age < 0 || age >= NoiseformController.minSwitchMs
     }
-    return false
-}
 
-IsHalibutIgnoredReelChild(name) {
-    n := StrLower(Trim(name))
-    static skip := Map(
-        "fish", 1, "playerbar", 1, "progress", 1, "progresscontainers", 1,
-        "signcontainer", 1, "licon", 1, "ricon", 1, "shine", 1, "modal", 1,
-        "mobile", 1, "pc", 1, "progressspeed", 1, "trueprogressspeed", 1,
-        "uicorner", 1, "uistroke", 1, "uigradient", 1, "uiaspectratioconstraint", 1,
-        "uisizeconstraint", 1, "stylelink", 1, "uilistlayout", 1
-    )
-    return skip.Has(n)
-}
-
-; Return the active ! Absolute-pixel rect {x,y,w,h} above the reel bar, or "".
-; Rejects ghost containers (visible-but-empty ImageId or zero AbsoluteSize)
-; and anything vertically far from the reel bar center.
-GetHalibutWarningRect(barAddr := 0) {
-    if !barAddr {
-        ctx := GetReelBarContext()
-        if (!ctx || !ctx.bar)
-            return ""
-        barAddr := ctx.bar
+    Hold() {
+        if this.CanSwitch()
+            super.Hold()
     }
-    try {
-        container := FindChildByName(barAddr, "warningContainer")
-        icon := container ? FindChildByName(container, "warning") : FindChildByName(barAddr, "warning")
-        if (!icon || !ReadGuiObjectVisible(icon))
-            return ""
-        if (container && !ReadGuiObjectVisible(container))
-            return ""
-        if (NormalizeNoiseformImageId(ReadGuiImage(icon)) = "")
-            return ""
-        track := ReadAbsoluteRect(barAddr)
-        rect := ReadAbsoluteRect(icon)
-        ; Use the measured container if the icon is momentarily zero-sized.
-        ; Do not fabricate a pixel width: that shifts the warning's center.
-        if ((rect.w <= 0 || rect.h <= 0) && container)
-            rect := ReadAbsoluteRect(container)
-        if (track.w <= 1 || rect.w <= 0 || rect.h <= 0
-            || rect.w > track.w || rect.h > track.w)
-            return ""
-        center := rect.x+rect.w/2.0
-        if (center < track.x || center > track.x+track.w)
-            return ""
-        ; Scale the vertical neighborhood with reel dimensions, not screen pixels.
-        if (Abs(rect.y+rect.h/2.0-track.y-track.h/2.0) > Max(track.h*3.5, track.w*0.10))
-            return ""
-        return rect
-    } catch {
-        return ""
+
+    Release() {
+        if this.CanSwitch()
+            super.Release()
+    }
+
+    WallTarget(c, now) {
+        g := this.guide
+        if !g.active || !g.zone
+            return c.fish
+        return g.joint ? Max(c.fish,g.zone.x) : g.zone.x
+    }
+
+    PrepareGuide(ctx, c, now) {
+        sample := c.width < 0.999 ? this.beam.Sample(ctx.bar, c.track, now) : 0
+        this.guide.Frame(c, sample, now)
+        return this.guide
     }
 }
 
+; A single-reel rod with an extra constraint, sharing timing, measured
+; motion, active stats and release/stop guards with the ordinary reel.
+class HalibutHarpoonController extends NormalFishingController {
+    useOrdinaryPreset := false
+    guide := HalibutGuide()
+    warning := HalibutWarning()
 
-; Bar-relative center X in 0..1 for the active ! (used by Hunt.ahk dump probe).
-GetHalibutWarningCenter(barAddr := 0) {
-    if (!barAddr) {
-        ctx := GetReelBarContext()
-        if (!ctx || !ctx.bar)
-            return ""
-        barAddr := ctx.bar
+    __New() {
+        global MAIN
+        super.__New()
+        ; Retain the existing fishing profile without modifying settings.
+        this.tuning := MAIN
     }
-    r := GetHalibutWarningRect(barAddr)
-    if (!IsObject(r))
-        return ""
-    barRect := ReadAbsoluteRect(barAddr)
-    if (!IsObject(barRect) || barRect.w <= 1.0)
-        return ""
-    return ((r.x + r.w / 2.0) - barRect.x) / barRect.w
-}
-
-; Return a feasible bar-center interval in track-normalized coordinates.
-PlanHalibutTarget(fishX, fishHalf, warnX, warnHalf, barWidth) {
-    half := Min(0.5, barWidth/2.0)
-    if (half <= 0 || fishHalf < 0)
-        return {target: fishX, mode: "invalid"}
-    inset := Min(half*0.08, Max(0.0, half-fishHalf)/2.0)
-    fishLo := Max(half, fishX+fishHalf-half+inset)
-    fishHi := Min(1-half, fishX-fishHalf+half-inset)
-    if (fishLo > fishHi)
-        return {target: Max(half, Min(1-half, fishX)), mode: "fish_edge"}
-    if (warnX = "")
-        return {target: Max(fishLo, Min(fishHi, fishX)), mode: "none"}
-    bothLo := Max(fishLo, warnX+warnHalf-half+inset)
-    bothHi := Min(fishHi, warnX-warnHalf+half-inset)
-    if (bothLo <= bothHi)
-        return {target: (bothLo+bothHi)/2.0, mode: "cover"}
-    ; The warning cannot fit: approach it only as far as fish containment allows.
-    return {target: Max(fishLo, Min(fishHi, warnX)), mode: "fish_priority"}
-}
-
-class HalibutHarpoonController extends FishingController {
-    warnActive := false
-    _dbgWarnX := ""
-    _dbgFishX := ""
-    _dbgWarnMode := "none"
 
     Reset() {
         super.Reset()
-        this.warnActive := false
-        this._dbgWarnX := "", this._dbgFishX := "", this._dbgWarnMode := "none"
-        for prop in ["_halibutFish", "_halibutTarget", "_halibutMode"] {
-            if this.HasOwnProp(prop)
-                this.DeleteProp(prop)
-        }
+        this.guide.Reset()
+        this.warning.Reset()
     }
 
-    GetFishPosition(ctx := "") {
-        if (ctx = "")
-            ctx := GetReelBarContext()
-        fishX := super.GetFishPosition(ctx)
-        this.warnActive := false
-        this._dbgFishX := fishX, this._dbgWarnX := ""
-        if (fishX = "" || !this._reelCenters) {
-            this._dbgWarnMode := "invalid"
-            return ""
-        }
-        try {
-            track := ReadAbsoluteRect(ctx.bar)
-            fishRect := ReadAbsoluteRect(ctx.fish)
-            if (track.w <= 0 || fishRect.w <= 0)
-                throw Error("Invalid reel rectangle")
-            warn := GetHalibutWarningRect(ctx.bar)
-            warnX := "", warnHalf := 0.0
-            if IsObject(warn) {
-                warnX := (warn.x+warn.w/2.0-track.x)/track.w
-                warnHalf := warn.w/track.w/2.0
-                this.warnActive := true
-                this._dbgWarnX := warnX
-            }
-            plan := PlanHalibutTarget(fishX, fishRect.w/track.w/2.0,
-                warnX, warnHalf, this._reelCenters.width)
-        } catch {
-            plan := {target: fishX, mode: "read_failed"}
-        }
-        this._dbgWarnMode := plan.mode
-        ; The shared controller may target a virtual center, but its fish velocity
-        ; must come from the real fish, never from warning appearance/disappearance.
-        fishDelta := this.HasOwnProp("_halibutFish") ? fishX-this._halibutFish : 0.0
-        this.lastFishPos := plan.target-fishDelta
-        this._halibutFish := fishX
-        if (this.HasOwnProp("_halibutMode") && this._halibutMode != plan.mode
-            && this.HasOwnProp("pwmTimeState"))
-            this.DeleteProp("pwmTimeState")
-        this._halibutMode := plan.mode
-        this._halibutTarget := plan.target
-        return plan.target
+    WallTarget(c, now) {
+        g := this.guide
+        return (g.mode = "cover" || g.mode = "tight") ? Max(c.fish,g.warnX) : c.fish
+    }
+
+    PrepareGuide(ctx, c, now) {
+        marker := c.width < 0.999 ? this.warning.Sample(ctx.bar, c.track, now) : 0
+        this.guide.Frame(c, marker)
+        return this.guide
     }
 }
 
@@ -5070,13 +4799,24 @@ class StellarwaveController extends FishingController {
     }
 }
 
-; The Requiem rod reels like any single-reel rod, so it inherits the base PID
-; controller unchanged. Its only rod-specific quirk is timing: it tracks poorly
-; unless the action delay is 165 ms, which EffectiveFishingActionDelayMs() forces
-; for the session whenever this rod is equipped. The dedicated subclass keeps it a
-; first-class, recognised rod alongside the others (and gives it a home if Requiem
-; ever needs bespoke reeling behaviour).
-class RequiemController extends FishingController {
+; Share the live observation, trajectory and focus guards. Keep the player's
+; casting, shake and tuning settings when switching from the old controller.
+class RequiemController extends NormalFishingController {
+    useOrdinaryPreset := false
+    tracker := RequiemReel()
+
+    __New() {
+        global MAIN
+        super.__New()
+        this.tuning := MAIN
+    }
+
+    RecoverReel(ctx, c, decision, now) {
+        global Macro
+        wanted := super.RecoverReel(ctx,c,decision,now)
+        return this.tracker.Decide(c,wanted,Macro.isHolding,
+            Macro.HasOwnProp("lastReelInputMs") ? Macro.lastReelInputMs : -1)
+    }
 }
 
 class TranquilityController {
@@ -5718,7 +5458,7 @@ LullabySectionIntervalSec(windows, speedDegPerSec := "") {
     return Max(0.12, Min(2.5, gapDeg / spd))
 }
 
-; Lullaby = Requiem-style reel PID + metronome rising-edge taps in lit sections.
+; Lullaby uses the base PID and rising-edge metronome taps in lit sections.
 ; After each metronome edge, immediately re-sync hold to the fish so the forced
 ; down doesn't keep pulling right while the fish moved left (or vice versa).
 class LullabyController extends FishingController {
@@ -5807,7 +5547,7 @@ class LullabyController extends FishingController {
         return this.lockedMode
     }
 
-    ; Rising-edge metronome tap, then put the button back where Requiem PID left it.
+    ; Rising-edge metronome tap, then restore the steering button state.
     ; With 낚시 수행 off there is no reel hold to restore — always a short tap.
     PulseMetronomeEdge(ctx := "") {
         global Macro
@@ -5926,7 +5666,7 @@ class LullabyController extends FishingController {
     Hold() {
         global Macro
         ; New press outside a lit section = miss. Already-held can continue.
-        ; No ticker / unknown mode → plain reel like Requiem.
+        ; No ticker or unknown mode: use the base reel.
         if (this.lockedMode = "" || !GetMetronomeTicker()) {
             super.Hold()
             return

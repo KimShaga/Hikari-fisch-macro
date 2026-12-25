@@ -1,0 +1,124 @@
+20 setup rod=Crowbar | bait=Instant Catcher | weather=Windy | matched=Exalted | rodHUD=35 | baitHUD=-15 | fish=? | R=unknown
+26 reeling first_frame width=0.45000
+26 reeling frame fish=0.2819605 bar=0.4224657 width=0.450000 pct=86.296
+26 reeling state=8 progress=86.296
+41 reeling appear id=1 rod parent=0 kind=Tool role=_ parts=2 attachments=7 mesh/tex=4/? particles=15|15|16|18|3|? capped=0
+41 reeling appear id=2 rod parent=1 kind=Model role=_ parts=2 attachments=0 mesh/tex=1/?|2/? particles= capped=0
+42 reeling appear id=3 rod parent=1 kind=Model role=_ parts=7 attachments=2 mesh/tex=5/6|7/6|8/6|9/6 particles=10|11|12|12|13|13|14|14 capped=0
+42 reeling appear id=4 rod parent=1 kind=Model role=_ parts=1 attachments=3 mesh/tex= particles= capped=0
+42 reeling appear id=5 rod parent=4 kind=Model role=model parts=9 attachments=0 mesh/tex=17/?|17/?|17/?|17/?|17/?|17/? particles= capped=0
+42 reeling appear id=6 active parent=0 kind=Model role=_ species=Flounder parts=4 attachments=2 mesh/tex= particles=19|20|21|22|23 capped=0
+42 reeling appear id=7 active parent=6 kind=Model role=fish parts=0 attachments=0 mesh/tex= particles= capped=0
+42 reeling appear id=8 scene parent=0 kind=Model role=model parts=9 attachments=0 mesh/tex= particles= capped=0
+42 reeling height id=1 relative_y=0.5
+42 reeling height id=2 relative_y=2.0
+42 reeling height id=3 relative_y=-7.0
+42 reeling height id=4 relative_y=-7.4
+42 reeling height id=5 relative_y=-7.4
+42 reeling height id=6 relative_y=-8.3
+59 reeling + reel nodes=95 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+60 reeling + reel/image/_=sprite1 x1
+60 reeling + reel/image/_=sprite2 x1
+60 reeling + reel/text/progressspeed pct=+40 x1
+60 reeling + reel/text/trueprogressspeed pct=+5 x1
+60 reeling + rod nodes=114 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+60 reeling + rod/value/bite=0 x1
+60 reeling + rod/value/casted=0 x1
+60 reeling + rod/value/lure=0.0 x1
+60 reeling + rod/value/power=0.0 x1
+60 reeling + rod/value/state=8 x1
+60 reeling + rod/value/time=0.0 x1
+60 reeling checked=12 progress=86.296
+111 reeling frame fish=0.2684612 bar=0.4059887 width=0.450000 pct=87.740
+221 reeling frame fish=0.2508527 bar=0.3810022 width=0.450000 pct=89.845
+315 reeling frame fish=0.2375801 bar=0.3605122 width=0.450000 pct=91.604
+410 reeling frame fish=0.2268328 bar=0.3416026 width=0.450000 pct=93.045
+504 reeling frame fish=0.2153586 bar=0.3207790 width=0.450000 pct=94.809
+614 reeling frame fish=0.2032564 bar=0.2952753 width=0.450000 pct=96.855
+707 reeling frame fish=0.1952831 bar=0.2789233 width=0.450000 pct=98.349
+802 reeling frame fish=0.1864007 bar=0.2692158 width=0.450000 pct=99.557
+832 reeling state=9 progress=99.664
+834 reeling notice progress=99.664 species=Flounder traits=Counterfeit kg=4.1
+845 reeling change id=1 rod parent=0 kind=Tool role=_ parts=1 attachments=2 mesh/tex= particles=3 capped=0
+845 reeling appear id=9 active parent=0 kind=Model role=_ species=Flounder parts=4 attachments=2 mesh/tex= particles=19|20|21|22|23 capped=0
+846 reeling appear id=10 active parent=9 kind=Model role=fish parts=0 attachments=0 mesh/tex= particles= capped=0
+846 reeling height id=9 relative_y=-6.2
+860 reeling + reel nodes=98 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+860 reeling + rod nodes=38 labels=0 strings=1 refs=1 limited=0 _.Attachment=2 _.MeshPart=2 _.Model=1 _.ObjectValue=1 _.Part=1 _.StringValue=1 bite.BoolValue=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+860 reeling + rod/value/state=9 x1
+860 reeling - reel nodes=95 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+860 reeling - rod nodes=114 labels=0 strings=1 refs=1 limited=0 _.Attachment=12 _.Beam=1 _.MeshPart=12 _.Model=3 _.ObjectValue=1 _.Part=8 _.StringValue=1 bite.BoolValue=1 bobber.MeshPart=1 casted.BoolValue=1 lure.NumberValue=1 model.Model=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+860 reeling - rod/value/state=8
+860 reeling checked=12 progress=99.664
+896 finishing checked=12 progress=99.885
+927 finishing frame fish=0.1770666 bar=0.2692158 width=0.450000 pct=99.933
+940 finishing absent id=3 first_missing_ms=845
+940 finishing absent id=4 first_missing_ms=845
+940 finishing absent id=5 first_missing_ms=845
+940 finishing absent id=6 first_missing_ms=845
+940 finishing absent id=7 first_missing_ms=845
+940 finishing height id=1 relative_y=1.2
+940 finishing height id=2 relative_y=0.3
+940 finishing height id=9 relative_y=2.5
+1002 finishing height id=2 relative_y=-0.1
+1002 finishing height id=9 relative_y=6.3
+1021 finishing frame fish=0.1696605 bar=0.2692158 width=0.450000 pct=99.988
+1065 finishing height id=9 relative_y=9.2
+1116 finishing frame fish=0.1640006 bar=0.2692158 width=0.450000 pct=99.997
+1116 finishing state=2 progress=99.997
+1129 finishing height id=2 relative_y=0.1
+1129 finishing height id=9 relative_y=10.7
+1143 finishing + reel nodes=96 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+1143 finishing + rod nodes=39 labels=0 strings=1 refs=1 limited=0 _.Attachment=2 _.MeshPart=2 _.Model=1 _.ObjectValue=1 _.Part=1 _.StringValue=1 bite.BoolValue=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+1143 finishing + rod/value/state=2 x1
+1143 finishing - reel nodes=98 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+1143 finishing - rod nodes=38 labels=0 strings=1 refs=1 limited=0 _.Attachment=2 _.MeshPart=2 _.Model=1 _.ObjectValue=1 _.Part=1 _.StringValue=1 bite.BoolValue=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+1143 finishing - rod/value/state=9
+1144 finishing checked=12 progress=99.997
+1207 finishing height id=2 relative_y=0.9
+1208 finishing height id=9 relative_y=12.4
+1228 finishing frame fish=0.1570303 bar=0.2692158 width=0.450000 pct=100.000
+1228 finishing state=3 progress=100.000
+1241 finishing height id=2 relative_y=1.3
+1255 finishing + reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1 x1
+1255 finishing + rod/value/state=3 x1
+1255 finishing - reel nodes=96 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+1255 finishing - rod/value/state=2
+1255 finishing checked=12 progress=100.000
+1301 finishing height id=2 relative_y=1.8
+1301 finishing height id=9 relative_y=12.2
+1322 finishing frame fish=0.1514648 bar=0.2692158 width=0.450000 pct=100.000
+1363 finishing height id=2 relative_y=2.3
+1363 finishing height id=9 relative_y=11.4
+1415 finishing frame fish=0.1463082 bar=0.2692158 width=0.450000 pct=100.000
+1426 finishing height id=2 relative_y=2.6
+1427 finishing height id=9 relative_y=9.6
+1492 finishing height id=9 relative_y=6.9
+1509 finishing frame fish=0.1424498 bar=0.2692158 width=0.450000 pct=100.000
+1553 finishing height id=9 relative_y=3.4
+1604 finishing frame fish=0.1381025 bar=0.2692158 width=0.450000 pct=100.000
+1616 finishing height id=9 relative_y=-1.1
+1679 finishing height id=9 relative_y=-0.8
+1697 finishing frame fish=0.1342020 bar=0.2692158 width=0.450000 pct=100.000
+1791 finishing frame fish=0.1312713 bar=0.2692158 width=0.450000 pct=100.000
+1804 finishing height id=9 relative_y=-1.4
+1888 finishing frame fish=0.1279082 bar=0.2692158 width=0.450000 pct=100.000
+1932 finishing height id=9 relative_y=-1.6
+1982 finishing frame fish=0.1248994 bar=0.2692158 width=0.450000 pct=100.000
+2239 closing + rod nodes=38 labels=0 strings=1 refs=1 limited=0 _.Attachment=2 _.MeshPart=2 _.Model=1 _.ObjectValue=1 _.Part=1 _.StringValue=1 bite.BoolValue=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1 x1
+2239 closing - reel nodes=94 labels=5 strings=0 refs=0 limited=0 _.ImageLabel=26 _.TextButton=1 _.TextLabel=2 fish.Frame=1 progress.Frame=1 progressspeed.TextLabel=1 trueprogressspeed.TextLabel=1
+2239 closing - reel/image/_=sprite1
+2239 closing - reel/image/_=sprite2
+2239 closing - reel/text/progressspeed pct=+40
+2239 closing - reel/text/trueprogressspeed pct=+5
+2239 closing - rod nodes=39 labels=0 strings=1 refs=1 limited=0 _.Attachment=2 _.MeshPart=2 _.Model=1 _.ObjectValue=1 _.Part=1 _.StringValue=1 bite.BoolValue=1 casted.BoolValue=1 lure.NumberValue=1 power.NumberValue=1 state.IntValue=1 time.NumberValue=1 values.Configuration=1
+2239 closing checked=7 progress=100.000
+2323 after reel_hidden first_missing_ms=2010
+2376 after checked=7 progress=
+3625 after checked=7 progress=
+6915 after absent id=9 first_missing_ms=6835
+6915 after absent id=10 first_missing_ms=6835
+7034 after checked=7 progress=
+12041 after checked=7 progress=
+12041 after end samples=21 peak=100.000 elapsed=1988
+12041 after rod=Crowbar | bait=Instant Catcher | weather=Windy | matched=Exalted | rodHUD=35 | baitHUD=-15 | fish=Flounder | traits=Counterfeit | kg=4.1 | partial points=111.00 R=1.1100 mean_s=2.387

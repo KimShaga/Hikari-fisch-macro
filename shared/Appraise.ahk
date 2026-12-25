@@ -437,8 +437,9 @@ GetViewportDimensions() {
     return {w: ReadFloat(ve + base), h: ReadFloat(ve + base + 4)}
 }
 
-GetRobloxClientScreenRect(&left, &top, &width, &height) {
-    hwnd := GetRobloxGameHwnd()
+GetRobloxClientScreenRect(&left, &top, &width, &height, hwnd := 0) {
+    if !hwnd
+        hwnd := GetRobloxGameHwnd()
     if (!hwnd)
         return false
 

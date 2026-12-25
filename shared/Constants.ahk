@@ -401,6 +401,7 @@ GetDefaultSettings() {
         "minimize_on_macro", 1,
         "reel_debug_enabled", 0,
         "reel_debug_log", 0,
+        "manual_fishing_log", 0,
         "stellarwave_log", 0,
         "lullaby_fishing", 0
     )
@@ -755,7 +756,7 @@ NormalizeUserSettings(userSettings) {
         }
     }
 
-    for _, key in ["reel_debug_enabled", "reel_debug_log", "stellarwave_log", "lullaby_fishing"] {
+    for _, key in ["reel_debug_enabled", "reel_debug_log", "manual_fishing_log", "stellarwave_log", "lullaby_fishing"] {
         if (!userSettings.Has(key)) {
             userSettings[key] := 0
             changed := true
@@ -945,23 +946,5 @@ GetFishingTuningPresetValues(preset) {
             )
         default:
             return Map()
-    }
-}
-
-GetFishingTuningPresetIdByIndex(idx) {
-    switch idx {
-        case 1: return "strict"
-        case 2: return "loose"
-        case 3: return "general"
-        default: return "custom"
-    }
-}
-
-GetFishingTuningPresetIndex(preset) {
-    switch StrLower(Trim(preset)) {
-        case "strict": return 1
-        case "loose": return 2
-        case "general": return 3
-        default: return 4
     }
 }
